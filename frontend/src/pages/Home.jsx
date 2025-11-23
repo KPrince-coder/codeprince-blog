@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { PenTool } from 'lucide-react';
 import PostCard from '../components/Blog/PostCard';
+import { postsApi } from '../api/client';
 
 export default function Home() {
   const [posts, setPosts] = useState([]);
@@ -11,9 +12,7 @@ export default function Home() {
   useEffect(() => {
     const fetchPosts = async () => {
       try {
-        const response = await fetch('http://localhost:8000/api/posts/');
-        if (!response.ok) throw new Error('Failed to fetch posts');
-        const data = await response.json();
+        const data = await postsApi.getAll();
         setPosts(data);
       } catch (err) {
         setError(err.message);

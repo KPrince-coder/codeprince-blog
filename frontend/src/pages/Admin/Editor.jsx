@@ -11,6 +11,7 @@ import PreviewModal from '../../components/Editor/PreviewModal';
 import AlertDialog from '../../components/UI/AlertDialog';
 import ConfirmDialog from '../../components/UI/ConfirmDialog';
 import { useAutosave, loadDraft, clearDraft } from '../../hooks/useAutosave';
+import { postsApi } from '../../api/client';
 
 export default function Editor() {
   const [title, setTitle] = useState('');
@@ -76,22 +77,11 @@ export default function Editor() {
         return;
       }
 
-      const response = await fetch('http://localhost:8000/api/posts/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`
-        },
-        body: JSON.stringify({
-          title,
-          content,
-          published: true
-        })
-      });
-
-      if (!response.ok) throw new Error('Failed to publish');
+      const data = await postsApi.create(
+        { title, content, published: true },
+        session.access_token
+      );
       
-      const data = await response.json();
       clearDraft(); // Clear the saved draft after publishing
       navigate(`/post/${data.id}`);
     } catch (error) {

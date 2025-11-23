@@ -5,6 +5,7 @@ import Content from '../components/Blog/Content';
 import AuthorCard from '../components/Blog/AuthorCard';
 import Sidebar from '../components/Blog/Sidebar';
 import ReaderAssistant from '../components/Blog/ReaderAssistant';
+import { postsApi } from '../api/client';
 
 export default function PostView() {
   const { id } = useParams();
@@ -15,9 +16,7 @@ export default function PostView() {
   useEffect(() => {
     const fetchPost = async () => {
       try {
-        const response = await fetch(`http://localhost:8000/api/posts/${id}`);
-        if (!response.ok) throw new Error('Post not found');
-        const data = await response.json();
+        const data = await postsApi.getById(id);
         
         // Transform backend data to frontend format
         setPost({
