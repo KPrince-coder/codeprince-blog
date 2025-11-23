@@ -7,6 +7,7 @@ This directory contains HTML email templates for Supabase authentication flows.
 1. Go to your Supabase Dashboard
 2. Navigate to **Authentication** → **Email Templates**
 3. Copy and paste each template below into the corresponding section
+4. Configure Site URL in **Settings** → **API** → **Site URL**: `https://yourdomain.com`
 
 ---
 
@@ -41,6 +42,9 @@ This directory contains HTML email templates for Supabase authentication flows.
                 >
                   Welcome to Our Blog!
                 </h1>
+                <p style="margin: 10px 0 0; font-size: 16px; color: #718096;">
+                  Let's get you started 🚀
+                </p>
               </td>
             </tr>
 
@@ -85,6 +89,41 @@ This directory contains HTML email templates for Supabase authentication flows.
                 >
                   {{ .ConfirmationURL }}
                 </p>
+
+                <!-- Next Steps -->
+                <div
+                  style="margin: 40px 0 0; padding: 20px; background-color: #f0f9ff; border-left: 4px solid #3b82f6; border-radius: 4px;"
+                >
+                  <p
+                    style="margin: 0 0 15px; font-size: 15px; font-weight: 600; color: #1a202c;"
+                  >
+                    ✨ What's Next?
+                  </p>
+                  <p
+                    style="margin: 0 0 10px; font-size: 14px; line-height: 20px; color: #4a5568;"
+                  >
+                    After confirming your email, you'll be able to:
+                  </p>
+                  <ul style="margin: 10px 0 15px 20px; padding: 0;">
+                    <li style="margin: 5px 0; font-size: 14px; color: #4a5568;">
+                      Create and publish blog posts
+                    </li>
+                    <li style="margin: 5px 0; font-size: 14px; color: #4a5568;">
+                      Engage with readers
+                    </li>
+                    <li style="margin: 5px 0; font-size: 14px; color: #4a5568;">
+                      Track your analytics
+                    </li>
+                  </ul>
+                  <p style="margin: 15px 0 0;">
+                    <a
+                      href="{{ .SiteURL }}/login"
+                      style="color: #3b82f6; text-decoration: none; font-weight: 600; font-size: 14px;"
+                    >
+                      → Sign in to get started
+                    </a>
+                  </p>
+                </div>
               </td>
             </tr>
 
@@ -94,10 +133,19 @@ This directory contains HTML email templates for Supabase authentication flows.
                 style="padding: 30px 40px; background-color: #f7fafc; border-top: 1px solid #e2e8f0; border-radius: 0 0 8px 8px;"
               >
                 <p
-                  style="margin: 0; font-size: 14px; line-height: 20px; color: #718096; text-align: center;"
+                  style="margin: 0 0 10px; font-size: 14px; line-height: 20px; color: #718096; text-align: center;"
                 >
                   If you didn't create an account, you can safely ignore this
                   email.
+                </p>
+                <p
+                  style="margin: 0; font-size: 12px; color: #a0aec0; text-align: center;"
+                >
+                  <a
+                    href="{{ .SiteURL }}"
+                    style="color: #3b82f6; text-decoration: none;"
+                    >Visit Our Blog</a
+                  >
                 </p>
               </td>
             </tr>
@@ -140,8 +188,11 @@ This directory contains HTML email templates for Supabase authentication flows.
                 <h1
                   style="margin: 0; font-size: 28px; font-weight: 700; color: #1a202c;"
                 >
-                  Your Magic Link
+                  Your Magic Link ✨
                 </h1>
+                <p style="margin: 10px 0 0; font-size: 16px; color: #718096;">
+                  Sign in with one click
+                </p>
               </td>
             </tr>
 
@@ -151,7 +202,8 @@ This directory contains HTML email templates for Supabase authentication flows.
                 <p
                   style="margin: 0 0 20px; font-size: 16px; line-height: 24px; color: #4a5568;"
                 >
-                  Click the link below to sign in to your account:
+                  Click the link below to sign in to your account. No password
+                  needed!
                 </p>
 
                 <!-- Button -->
@@ -163,7 +215,7 @@ This directory contains HTML email templates for Supabase authentication flows.
                         target="_blank"
                         style="display: inline-block; padding: 14px 32px; font-size: 16px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 6px;"
                       >
-                        Sign In
+                        Sign In Now
                       </a>
                     </td>
                   </tr>
@@ -180,11 +232,44 @@ This directory contains HTML email templates for Supabase authentication flows.
                   {{ .ConfirmationURL }}
                 </p>
 
-                <p
-                  style="margin: 30px 0 0; font-size: 14px; line-height: 20px; color: #e53e3e;"
+                <!-- Security Notice -->
+                <div
+                  style="margin: 30px 0 0; padding: 15px; background-color: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 4px;"
                 >
-                  ⚠️ This link expires in 1 hour.
-                </p>
+                  <p
+                    style="margin: 0; font-size: 14px; line-height: 20px; color: #92400e;"
+                  >
+                    ⚠️ <strong>Security Notice:</strong> This link expires in
+                    <strong>1 hour</strong> for your protection.
+                  </p>
+                </div>
+
+                <!-- Quick Actions -->
+                <div
+                  style="margin: 30px 0 0; padding: 20px; background-color: #f0fdf4; border-left: 4px solid #10b981; border-radius: 4px;"
+                >
+                  <p
+                    style="margin: 0 0 10px; font-size: 15px; font-weight: 600; color: #1a202c;"
+                  >
+                    After signing in:
+                  </p>
+                  <p style="margin: 0;">
+                    <a
+                      href="{{ .SiteURL }}/admin/dashboard"
+                      style="color: #10b981; text-decoration: none; font-weight: 600; font-size: 14px;"
+                    >
+                      → Go to Dashboard
+                    </a>
+                  </p>
+                  <p style="margin: 10px 0 0;">
+                    <a
+                      href="{{ .SiteURL }}/admin/posts"
+                      style="color: #10b981; text-decoration: none; font-weight: 600; font-size: 14px;"
+                    >
+                      → Create a New Post
+                    </a>
+                  </p>
+                </div>
               </td>
             </tr>
 
@@ -194,10 +279,20 @@ This directory contains HTML email templates for Supabase authentication flows.
                 style="padding: 30px 40px; background-color: #f7fafc; border-top: 1px solid #e2e8f0; border-radius: 0 0 8px 8px;"
               >
                 <p
-                  style="margin: 0; font-size: 14px; line-height: 20px; color: #718096; text-align: center;"
+                  style="margin: 0 0 10px; font-size: 14px; line-height: 20px; color: #718096; text-align: center;"
                 >
                   If you didn't request this link, you can safely ignore this
                   email.
+                </p>
+                <p
+                  style="margin: 0; font-size: 12px; color: #a0aec0; text-align: center;"
+                >
+                  Need help?
+                  <a
+                    href="{{ .SiteURL }}"
+                    style="color: #10b981; text-decoration: none;"
+                    >Visit our support page</a
+                  >
                 </p>
               </td>
             </tr>
@@ -240,8 +335,11 @@ This directory contains HTML email templates for Supabase authentication flows.
                 <h1
                   style="margin: 0; font-size: 28px; font-weight: 700; color: #1a202c;"
                 >
-                  Reset Your Password
+                  Reset Your Password 🔐
                 </h1>
+                <p style="margin: 10px 0 0; font-size: 16px; color: #718096;">
+                  Let's get you back in
+                </p>
               </td>
             </tr>
 
@@ -269,7 +367,7 @@ This directory contains HTML email templates for Supabase authentication flows.
                         target="_blank"
                         style="display: inline-block; padding: 14px 32px; font-size: 16px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 6px;"
                       >
-                        Reset Password
+                        Reset My Password
                       </a>
                     </td>
                   </tr>
@@ -286,11 +384,65 @@ This directory contains HTML email templates for Supabase authentication flows.
                   {{ .ConfirmationURL }}
                 </p>
 
-                <p
-                  style="margin: 30px 0 0; font-size: 14px; line-height: 20px; color: #e53e3e;"
+                <!-- Security Notice -->
+                <div
+                  style="margin: 30px 0 0; padding: 15px; background-color: #fef2f2; border-left: 4px solid #ef4444; border-radius: 4px;"
                 >
-                  ⚠️ This link expires in 1 hour.
-                </p>
+                  <p
+                    style="margin: 0; font-size: 14px; line-height: 20px; color: #991b1b;"
+                  >
+                    ⚠️ <strong>Important:</strong> This link expires in
+                    <strong>1 hour</strong>. If you didn't request this reset,
+                    please secure your account immediately.
+                  </p>
+                </div>
+
+                <!-- After Reset -->
+                <div
+                  style="margin: 30px 0 0; padding: 20px; background-color: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 4px;"
+                >
+                  <p
+                    style="margin: 0 0 10px; font-size: 15px; font-weight: 600; color: #1a202c;"
+                  >
+                    After resetting your password:
+                  </p>
+                  <p style="margin: 0 0 5px; font-size: 14px; color: #4a5568;">
+                    1. You'll be redirected to set a new password
+                  </p>
+                  <p style="margin: 0 0 15px; font-size: 14px; color: #4a5568;">
+                    2. Use your new password to sign in
+                  </p>
+                  <p style="margin: 0;">
+                    <a
+                      href="{{ .SiteURL }}/login"
+                      style="color: #f59e0b; text-decoration: none; font-weight: 600; font-size: 14px;"
+                    >
+                      → Go to Sign In Page
+                    </a>
+                  </p>
+                </div>
+
+                <!-- Help Section -->
+                <div
+                  style="margin: 30px 0 0; padding: 15px; background-color: #f9fafb; border-radius: 4px; text-align: center;"
+                >
+                  <p style="margin: 0 0 10px; font-size: 14px; color: #4a5568;">
+                    <strong>Having trouble?</strong>
+                  </p>
+                  <p style="margin: 0; font-size: 14px;">
+                    <a
+                      href="{{ .SiteURL }}/login"
+                      style="color: #3b82f6; text-decoration: none;"
+                      >Try signing in again</a
+                    >
+                    or
+                    <a
+                      href="{{ .SiteURL }}"
+                      style="color: #3b82f6; text-decoration: none;"
+                      >contact support</a
+                    >
+                  </p>
+                </div>
               </td>
             </tr>
 
@@ -300,10 +452,19 @@ This directory contains HTML email templates for Supabase authentication flows.
                 style="padding: 30px 40px; background-color: #f7fafc; border-top: 1px solid #e2e8f0; border-radius: 0 0 8px 8px;"
               >
                 <p
-                  style="margin: 0; font-size: 14px; line-height: 20px; color: #718096; text-align: center;"
+                  style="margin: 0 0 10px; font-size: 14px; line-height: 20px; color: #718096; text-align: center;"
                 >
                   If you didn't request a password reset, please ignore this
                   email or contact support if you have concerns.
+                </p>
+                <p
+                  style="margin: 0; font-size: 12px; color: #a0aec0; text-align: center;"
+                >
+                  <a
+                    href="{{ .SiteURL }}"
+                    style="color: #f59e0b; text-decoration: none;"
+                    >Visit Our Blog</a
+                  >
                 </p>
               </td>
             </tr>
@@ -346,8 +507,11 @@ This directory contains HTML email templates for Supabase authentication flows.
                 <h1
                   style="margin: 0; font-size: 28px; font-weight: 700; color: #1a202c;"
                 >
-                  Confirm Email Change
+                  Confirm Email Change 📧
                 </h1>
+                <p style="margin: 10px 0 0; font-size: 16px; color: #718096;">
+                  Verify your new email address
+                </p>
               </td>
             </tr>
 
@@ -391,6 +555,51 @@ This directory contains HTML email templates for Supabase authentication flows.
                 >
                   {{ .ConfirmationURL }}
                 </p>
+
+                <!-- After Confirmation -->
+                <div
+                  style="margin: 30px 0 0; padding: 20px; background-color: #faf5ff; border-left: 4px solid: #8b5cf6; border-radius: 4px;"
+                >
+                  <p
+                    style="margin: 0 0 10px; font-size: 15px; font-weight: 600; color: #1a202c;"
+                  >
+                    ✅ After confirmation:
+                  </p>
+                  <p style="margin: 0 0 5px; font-size: 14px; color: #4a5568;">
+                    • Your email will be updated immediately
+                  </p>
+                  <p style="margin: 0 0 5px; font-size: 14px; color: #4a5568;">
+                    • Use your new email to sign in
+                  </p>
+                  <p style="margin: 0 0 15px; font-size: 14px; color: #4a5568;">
+                    • All notifications will be sent to this address
+                  </p>
+                  <p style="margin: 0;">
+                    <a
+                      href="{{ .SiteURL }}/admin/settings"
+                      style="color: #8b5cf6; text-decoration: none; font-weight: 600; font-size: 14px;"
+                    >
+                      → View Account Settings
+                    </a>
+                  </p>
+                </div>
+
+                <!-- Security Notice -->
+                <div
+                  style="margin: 20px 0 0; padding: 15px; background-color: #fef2f2; border-left: 4px solid #ef4444; border-radius: 4px;"
+                >
+                  <p
+                    style="margin: 0; font-size: 14px; line-height: 20px; color: #991b1b;"
+                  >
+                    🔒 <strong>Security Tip:</strong> If you didn't request this
+                    change, your account may be compromised.
+                    <a
+                      href="{{ .SiteURL }}/reset-password"
+                      style="color: #ef4444; text-decoration: underline;"
+                      >Change your password immediately</a
+                    >
+                  </p>
+                </div>
               </td>
             </tr>
 
@@ -400,10 +609,14 @@ This directory contains HTML email templates for Supabase authentication flows.
                 style="padding: 30px 40px; background-color: #f7fafc; border-top: 1px solid #e2e8f0; border-radius: 0 0 8px 8px;"
               >
                 <p
-                  style="margin: 0; font-size: 14px; line-height: 20px; color: #718096; text-align: center;"
+                  style="margin: 0 0 10px; font-size: 14px; line-height: 20px; color: #718096; text-align: center;"
                 >
-                  If you didn't request this change, please contact support
-                  immediately.
+                  Need help?
+                  <a
+                    href="{{ .SiteURL }}"
+                    style="color: #8b5cf6; text-decoration: none;"
+                    >Contact our support team</a
+                  >
                 </p>
               </td>
             </tr>
@@ -446,8 +659,11 @@ This directory contains HTML email templates for Supabase authentication flows.
                 <h1
                   style="margin: 0; font-size: 28px; font-weight: 700; color: #1a202c;"
                 >
-                  You've Been Invited!
+                  You've Been Invited! 🎉
                 </h1>
+                <p style="margin: 10px 0 0; font-size: 16px; color: #718096;">
+                  Join our blog platform
+                </p>
               </td>
             </tr>
 
@@ -493,11 +709,70 @@ This directory contains HTML email templates for Supabase authentication flows.
                   {{ .ConfirmationURL }}
                 </p>
 
-                <p
-                  style="margin: 30px 0 0; font-size: 14px; line-height: 20px; color: #e53e3e;"
+                <!-- Getting Started -->
+                <div
+                  style="margin: 30px 0 0; padding: 20px; background-color: #fdf2f8; border-left: 4px solid #ec4899; border-radius: 4px;"
                 >
-                  ⚠️ This invitation expires in 24 hours.
-                </p>
+                  <p
+                    style="margin: 0 0 15px; font-size: 15px; font-weight: 600; color: #1a202c;"
+                  >
+                    🚀 Getting Started:
+                  </p>
+                  <p style="margin: 0 0 5px; font-size: 14px; color: #4a5568;">
+                    1. Accept the invitation and set your password
+                  </p>
+                  <p style="margin: 0 0 5px; font-size: 14px; color: #4a5568;">
+                    2. Complete your profile
+                  </p>
+                  <p style="margin: 0 0 15px; font-size: 14px; color: #4a5568;">
+                    3. Start creating amazing content!
+                  </p>
+                  <p style="margin: 0;">
+                    <a
+                      href="{{ .SiteURL }}"
+                      style="color: #ec4899; text-decoration: none; font-weight: 600; font-size: 14px;"
+                    >
+                      → Explore the Platform
+                    </a>
+                  </p>
+                </div>
+
+                <!-- What You Can Do -->
+                <div
+                  style="margin: 20px 0 0; padding: 20px; background-color: #f0f9ff; border-left: 4px solid #3b82f6; border-radius: 4px;"
+                >
+                  <p
+                    style="margin: 0 0 15px; font-size: 15px; font-weight: 600; color: #1a202c;"
+                  >
+                    ✨ What You Can Do:
+                  </p>
+                  <ul style="margin: 0; padding-left: 20px;">
+                    <li style="margin: 5px 0; font-size: 14px; color: #4a5568;">
+                      Write and publish blog posts
+                    </li>
+                    <li style="margin: 5px 0; font-size: 14px; color: #4a5568;">
+                      Collaborate with other writers
+                    </li>
+                    <li style="margin: 5px 0; font-size: 14px; color: #4a5568;">
+                      Track your content analytics
+                    </li>
+                    <li style="margin: 5px 0; font-size: 14px; color: #4a5568;">
+                      Engage with your audience
+                    </li>
+                  </ul>
+                </div>
+
+                <!-- Expiry Notice -->
+                <div
+                  style="margin: 20px 0 0; padding: 15px; background-color: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 4px;"
+                >
+                  <p
+                    style="margin: 0; font-size: 14px; line-height: 20px; color: #92400e;"
+                  >
+                    ⏰ <strong>Note:</strong> This invitation expires in
+                    <strong>24 hours</strong>. Don't miss out!
+                  </p>
+                </div>
               </td>
             </tr>
 
@@ -507,7 +782,18 @@ This directory contains HTML email templates for Supabase authentication flows.
                 style="padding: 30px 40px; background-color: #f7fafc; border-top: 1px solid #e2e8f0; border-radius: 0 0 8px 8px;"
               >
                 <p
-                  style="margin: 0; font-size: 14px; line-height: 20px; color: #718096; text-align: center;"
+                  style="margin: 0 0 10px; font-size: 14px; line-height: 20px; color: #718096; text-align: center;"
+                >
+                  Questions?
+                  <a
+                    href="{{ .SiteURL }}"
+                    style="color: #ec4899; text-decoration: none;"
+                    >Check our FAQ</a
+                  >
+                  or reach out to support.
+                </p>
+                <p
+                  style="margin: 0; font-size: 12px; color: #a0aec0; text-align: center;"
                 >
                   If you weren't expecting this invitation, you can safely
                   ignore this email.
@@ -541,7 +827,7 @@ Supabase provides the following variables you can use in templates:
 
 1. **Branding**: Replace colors and fonts to match your brand
 2. **Logo**: Add your logo in the header section
-3. **Footer Links**: Add social media links or unsubscribe options
+3. **Social Links**: Add social media links in footer
 4. **Mobile-Friendly**: All templates are responsive by default
 5. **Testing**: Test emails thoroughly before deploying
 
@@ -551,11 +837,46 @@ Supabase provides the following variables you can use in templates:
 
 After adding templates, configure these settings in Supabase Dashboard:
 
-1. **Site URL**: `https://yourdomain.com`
-2. **Redirect URLs**: Add your allowed callback URLs
+### 1. Site URL
 
-   - `http://localhost:5173/reset-password` (development)
-   - `https://yourdomain.com/reset-password` (production)
+Go to **Settings** → **API** → **Site URL**
 
-3. **Email Auth**: Enable/disable as needed
-4. **Rate Limiting**: Configure to prevent abuse
+- Development: `http://localhost:5173`
+- Production: `https://yourdomain.com`
+
+### 2. Redirect URLs
+
+Go to **Authentication** → **URL Configuration** → **Redirect URLs**
+
+Add these URLs (both dev and production):
+
+```
+http://localhost:5173/reset-password
+http://localhost:5173/admin/dashboard
+https://yourdomain.com/reset-password
+https://yourdomain.com/admin/dashboard
+```
+
+### 3. Email Auth Settings
+
+- **Enable Email Confirmations**: ON (for signup verification)
+- **Secure Email Change**: ON (requires re-authentication)
+- **Double Confirm Email Changes**: ON (extra security)
+
+### 4. Email Rate Limiting
+
+- Configure to prevent abuse
+- Recommended: 3-5 emails per hour per user
+
+---
+
+## Testing Checklist
+
+- [ ] Signup confirmation email sends and redirects to login
+- [ ] Password reset email sends and opens reset page
+- [ ] Magic link email logs user in successfully
+- [ ] Email change confirmation works
+- [ ] All links point to correct URLs
+- [ ] Mobile responsiveness works
+- [ ] All CTAs are clickable
+- [ ] Fallback text links work
