@@ -3,7 +3,7 @@
 
 @theme {
   --font-sans: 'Inter', system-ui, sans-serif;
-  --font-serif: 'Merriweather', serif;
+  --font-serif: 'Merriweather', Georgia, serif;
 
   --color-primary: #1a202c; /* Deep Navy/Charcoal */
   --color-primary-light: #2d3748;

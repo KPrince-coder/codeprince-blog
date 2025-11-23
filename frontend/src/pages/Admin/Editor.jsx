@@ -8,6 +8,8 @@ import ReviewPanel from '../../components/Editor/AI/ReviewPanel';
 import DraftPanel from '../../components/Editor/AI/DraftPanel';
 import RichMarkdownEditor from '../../components/Editor/RichMarkdownEditor';
 import PreviewModal from '../../components/Editor/PreviewModal';
+import AlertDialog from '../../components/UI/AlertDialog';
+import ConfirmDialog from '../../components/UI/ConfirmDialog';
 import { useAutosave, loadDraft, clearDraft } from '../../hooks/useAutosave';
 
 export default function Editor() {
@@ -17,6 +19,8 @@ export default function Editor() {
   const [publishing, setPublishing] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [lastSaved, setLastSaved] = useState(null);
+  const [alert, setAlert] = useState({ show: false, title: '', message: '', type: 'info' });
+  const [confirm, setConfirm] = useState({ show: false, title: '', message: '', onConfirm: null });
   const navigate = useNavigate();
 
   // Auto-save to localStorage
@@ -26,14 +30,16 @@ export default function Editor() {
   useEffect(() => {
     const draft = loadDraft();
     if (draft) {
-      const shouldLoad = window.confirm(
-        `Found a saved draft from ${new Date(draft.lastSaved).toLocaleString()}. Would you like to restore it?`
-      );
-      if (shouldLoad) {
-        setTitle(draft.title || '');
-        setContent(draft.content || '');
-        setLastSaved(draft.lastSaved);
-      }
+      setConfirm({
+        show: true,
+        title: 'Restore Draft?',
+        message: `Found a saved draft from ${new Date(draft.lastSaved).toLocaleString()}. Would you like to restore it?`,
+        onConfirm: () => {
+          setTitle(draft.title || '');
+          setContent(draft.content || '');
+          setLastSaved(draft.lastSaved);
+        }
+      });
     }
   }, []);
 
@@ -46,12 +52,29 @@ export default function Editor() {
   };
 
   const handlePublish = async () => {
-    if (!title || !content) return alert('Please add a title and content');
+    if (!title || !content) {
+      setAlert({
+        show: true,
+        title: 'Missing Information',
+        message: 'Please add both a title and content before publishing.',
+        type: 'warning'
+      });
+      return;
+    }
     setPublishing(true);
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return alert('You must be logged in to publish');
+      if (!session) {
+        setPublishing(false);
+        setAlert({
+          show: true,
+          title: 'Authentication Required',
+          message: 'You must be logged in to publish. Please log in and try again.',
+          type: 'warning'
+        });
+        return;
+      }
 
       const response = await fetch('http://localhost:8000/api/posts/', {
         method: 'POST',
@@ -73,7 +96,12 @@ export default function Editor() {
       navigate(`/post/${data.id}`);
     } catch (error) {
       console.error('Publish error:', error);
-      alert('Failed to publish post');
+      setAlert({
+        show: true,
+        title: 'Publish Failed',
+        message: 'Failed to publish post. Please try again.',
+        type: 'error'
+      });
     } finally {
       setPublishing(false);
     }
@@ -182,6 +210,25 @@ export default function Editor() {
         onClose={() => setShowPreviewModal(false)}
         title={title}
         content={content}
+      />
+
+      {/* Alert Dialog */}
+      <AlertDialog
+        isOpen={alert.show}
+        onClose={() => setAlert({ ...alert, show: false })}
+        title={alert.title}
+        message={alert.message}
+        type={alert.type}
+      />
+
+      {/* Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={confirm.show}
+        onClose={() => setConfirm({ ...confirm, show: false })}
+        onConfirm={confirm.onConfirm}
+        title={confirm.title}
+        message={confirm.message}
+        type="info"
       />
     </div>
   );

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import AlertDialog from '../../components/UI/AlertDialog';
 
 export default function Register() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [alert, setAlert] = useState({ show: false, title: '', message: '', type: 'info' });
   const navigate = useNavigate();
 
   const handleRegister = async (e) => {
@@ -22,9 +24,13 @@ export default function Register() {
     if (error) {
       setError(error.message);
     } else {
-      // Check if email confirmation is required
-      alert('Registration successful! Please check your email to confirm your account.');
-      navigate('/login');
+      setAlert({
+        show: true,
+        title: 'Registration Successful!',
+        message: 'Please check your email to confirm your account before logging in.',
+        type: 'success'
+      });
+      setTimeout(() => navigate('/login'), 2000);
     }
     setLoading(false);
   };
@@ -80,6 +86,15 @@ export default function Register() {
           </Link>
         </div>
       </div>
+
+      {/* Alert Dialog */}
+      <AlertDialog
+        isOpen={alert.show}
+        onClose={() => setAlert({ ...alert, show: false })}
+        title={alert.title}
+        message={alert.message}
+        type={alert.type}
+      />
     </div>
   );
 }
