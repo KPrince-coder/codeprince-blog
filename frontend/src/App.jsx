@@ -3,6 +3,7 @@ import MainLayout from './components/Layout/MainLayout';
 import Login from './pages/Auth/Login';
 import Register from './pages/Auth/Register';
 import PostView from './pages/PostView';
+import Editor from './pages/Admin/Editor';
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/post/:id" element={<PostView />} />
+          <Route path="/editor" element={<Editor />} />
         </Routes>
       </MainLayout>
     </Router>
