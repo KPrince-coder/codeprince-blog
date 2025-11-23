@@ -3,6 +3,8 @@
  * Centralizes all API calls and configuration
  */
 
+import { supabase } from '../lib/supabase';
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 /**
@@ -154,5 +156,8 @@ export const getApiUrl = () => API_URL;
 export default {
   posts: postsApi,
   agents: agentsApi,
+  storage: storageApi,
+  engagement: engagementApi,
   getApiUrl,
 };
+

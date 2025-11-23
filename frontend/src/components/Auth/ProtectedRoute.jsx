@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { useAuth, useRole } from '../hooks/useAuth';
+import { useAuth, useRole } from '../../hooks/useAuth';
 
 /**
  * Protected Route wrapper that requires authentication

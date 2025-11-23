@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS profiles (
   updated_at timestamp with time zone default timezone('utc'::text, now()) not null,
   username text unique,
   full_name text,
-  avatar_url text,
+  avatar_url text, -- External URL for avatar
+  avatar_storage_path text, -- Supabase storage path for uploaded avatar
   website text,
   bio text,
   role user_role default 'author' not null,
@@ -56,9 +57,11 @@ CREATE TABLE IF NOT EXISTS posts (
   author_id uuid references profiles(id) on delete cascade not null,
   published boolean default false not null,
   slug text unique,
-  image_url text,
-  excerpt text,
+  image_url text, -- External URL for featured image
+  featured_image_path text, -- Supabase storage path for uploaded image
+  excerpt text, -- Auto-generated from content
   view_count integer default 0,
+  reading_time integer, -- In minutes, auto-calculated
   
   constraint title_length check (char_length(title) >= 3)
 );
