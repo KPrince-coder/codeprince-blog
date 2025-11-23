@@ -7,6 +7,7 @@ import SeoPanel from '../../components/Editor/AI/SeoPanel';
 import ReviewPanel from '../../components/Editor/AI/ReviewPanel';
 import DraftPanel from '../../components/Editor/AI/DraftPanel';
 import RichMarkdownEditor from '../../components/Editor/RichMarkdownEditor';
+import PreviewModal from '../../components/Editor/PreviewModal';
 import { useAutosave, loadDraft, clearDraft } from '../../hooks/useAutosave';
 
 export default function Editor() {
@@ -14,7 +15,7 @@ export default function Editor() {
   const [content, setContent] = useState('');
   const [activeAgent, setActiveAgent] = useState('creator');
   const [publishing, setPublishing] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [lastSaved, setLastSaved] = useState(null);
   const navigate = useNavigate();
 
@@ -97,7 +98,7 @@ export default function Editor() {
         </div>
         <div className="flex gap-3">
           <button
-            onClick={() => setShowPreview(!showPreview)}
+            onClick={() => setShowPreviewModal(true)}
             className="text-gray-600 hover:text-gray-900 font-medium text-sm px-3 py-2 flex items-center gap-2 hover:bg-gray-100 rounded transition-colors"
           >
             <Eye className="w-4 h-4" />
@@ -174,6 +175,14 @@ export default function Editor() {
           </div>
         </div>
       </div>
+
+      {/* Preview Modal */}
+      <PreviewModal
+        isOpen={showPreviewModal}
+        onClose={() => setShowPreviewModal(false)}
+        title={title}
+        content={content}
+      />
     </div>
   );
 }

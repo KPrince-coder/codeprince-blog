@@ -35,7 +35,7 @@ def get_model(model_name: str) -> genai.GenerativeModel:
         temperature=0.7,  # Balance creativity and consistency
         top_p=0.95,
         top_k=40,
-        max_output_tokens=2048,  # Reasonable limit for blog content
+        # max_output_tokens=2048,  # Reasonable limit for blog content
     )
 
     return genai.GenerativeModel(
