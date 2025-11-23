@@ -50,7 +50,7 @@ export default function UsersManager() {
       setUsers(data || []);
     } catch (error) {
       console.error('Error fetching users:', error);
-      set Alert({
+      setAlert({
         show: true,
         title: 'Error',
         message: 'Failed to load users',

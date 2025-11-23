@@ -7,6 +7,9 @@ import PostView from './pages/PostView';
 import Editor from './pages/Admin/Editor';
 import Dashboard from './pages/Admin/Dashboard';
 import Analytics from './pages/Admin/Analytics';
+import PostsManager from './pages/Admin/PostsManager';
+import UsersManager from './pages/Admin/UsersManager';
+import Settings from './pages/Admin/Settings';
 import { ProtectedRoute, RoleProtectedRoute } from './components/Auth/ProtectedRoute';
 
 function App() {
@@ -39,6 +42,26 @@ function App() {
             <RoleProtectedRoute requiredRole="editor">
               <Analytics />
             </RoleProtectedRoute>
+          </ProtectedRoute>
+        } />
+
+        <Route path="/admin/posts" element={
+          <ProtectedRoute>
+            <PostsManager />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/admin/users" element={
+          <ProtectedRoute>
+            <RoleProtectedRoute requiredRole="admin">
+              <UsersManager />
+            </RoleProtectedRoute>
+          </ProtectedRoute>
+        } />
+
+        <Route path="/admin/settings" element={
+          <ProtectedRoute>
+            <Settings />
           </ProtectedRoute>
         } />
 
