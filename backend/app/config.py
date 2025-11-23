@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True)
 
@@ -15,10 +16,11 @@ class Settings(BaseSettings):
     # We support multiple providers. Set the API key for the one you want to use.
     GEMINI_API_KEY: str | None = None
     GROQ_API_KEY: str | None = None
-    
+
     # Default AI Model names
-    DEFAULT_MODEL_PROVIDER: str = "gemini" # or "groq"
-    GEMINI_MODEL: str = "gemini-1.5-flash"
+    DEFAULT_MODEL_PROVIDER: str = "gemini"  # or "groq"
+    GEMINI_MODEL: str = "models/gemini-2.5-flash"
     GROQ_MODEL: str = "llama3-70b-8192"
+
 
 settings = Settings()
