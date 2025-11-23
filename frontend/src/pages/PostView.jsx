@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import Hero from '../components/Blog/Hero';
 import Content from '../components/Blog/Content';
@@ -5,51 +6,45 @@ import AuthorCard from '../components/Blog/AuthorCard';
 import Sidebar from '../components/Blog/Sidebar';
 import ReaderAssistant from '../components/Blog/ReaderAssistant';
 
-// Mock Data (Replace with Supabase fetch later)
-const MOCK_POST = {
-  id: 1,
-  title: "The Future of AI in Web Development",
-  author: "Prince",
-  date: "Nov 23, 2025",
-  readTime: 5,
-  imageUrl: "https://images.unsplash.com/photo-1677442136019-21780ecad995?q=80&w=2832&auto=format&fit=crop",
-  content: `
-## Introduction
-
-Artificial Intelligence is rapidly transforming how we build and interact with the web. From code generation to personalized user experiences, the possibilities are endless.
-
-## The Rise of AI Agents
-
-AI agents are autonomous programs that can perceive their environment and take actions to achieve goals. In web development, this means:
-
-- **Automated Testing**: Agents that can explore your site and find bugs.
-- **Content Creation**: Assistants that help draft and refine blog posts.
-- **Personalization**: Dynamic interfaces that adapt to user behavior in real-time.
-
-> "The best way to predict the future is to invent it." - Alan Kay
-
-## Why React + Vite?
-
-For this project, we chose **React** and **Vite** for their performance and developer experience. Coupled with **FastAPI** for the backend, we have a robust full-stack architecture capable of handling complex AI workloads.
-
-## Conclusion
-
-We are just scratching the surface of what's possible. Stay tuned for more updates!
-  `,
-  authorBio: "Full-stack developer and AI enthusiast building the next generation of web apps.",
-  authorAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Prince",
-  toc: [
-    { id: "introduction", title: "Introduction" },
-    { id: "the-rise-of-ai-agents", title: "The Rise of AI Agents" },
-    { id: "why-react-vite", title: "Why React + Vite?" },
-    { id: "conclusion", title: "Conclusion" }
-  ]
-};
-
 export default function PostView() {
   const { id } = useParams();
-  // In a real app, fetch post by ID here. Using mock data for now.
-  const post = MOCK_POST;
+  const [post, setPost] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchPost = async () => {
+      try {
+        const response = await fetch(`http://localhost:8000/api/posts/${id}`);
+        if (!response.ok) throw new Error('Post not found');
+        const data = await response.json();
+        
+        // Transform backend data to frontend format
+        setPost({
+          id: data.id,
+          title: data.title,
+          author: data.profiles?.full_name || 'Unknown Author',
+          date: new Date(data.created_at).toLocaleDateString(),
+          readTime: Math.ceil(data.content.split(' ').length / 200),
+          imageUrl: data.image_url || "https://images.unsplash.com/photo-1677442136019-21780ecad995?q=80&w=2832&auto=format&fit=crop",
+          content: data.content,
+          authorBio: "Content Creator", // Placeholder as we don't have bio in profiles yet
+          authorAvatar: data.profiles?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${data.profiles?.full_name}`,
+          toc: [] // TODO: Generate TOC from content
+        });
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPost();
+  }, [id]);
+
+  if (loading) return <div className="flex justify-center items-center min-h-screen">Loading...</div>;
+  if (error) return <div className="flex justify-center items-center min-h-screen text-red-600">{error}</div>;
+  if (!post) return null;
 
   return (
     <div className="bg-background min-h-screen pb-20">
