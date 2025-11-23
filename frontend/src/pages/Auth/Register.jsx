@@ -81,12 +81,14 @@ export default function Register() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-accent/10 via-white to-primary/10 backdrop-blur-sm overflow-y-auto py-8">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-gradient-to-br from-accent/10 via-white to-primary/10 backdrop-blur-sm">
       {/* Backdrop blur overlay */}
       <div className="absolute inset-0 bg-white/60 backdrop-blur-md"></div>
       
-      {/* Register card */}
-      <div className="relative bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md border border-gray-200 animate-fadeIn my-8">
+      {/* Scrollable container */}
+      <div className="relative min-h-full flex items-center justify-center p-4">
+        {/* Register card */}
+        <div className="relative bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md border border-gray-200 animate-fadeIn my-8">
         <h2 className="text-3xl font-serif font-bold text-primary mb-6 text-center">Create Account</h2>
         
         {error && (
@@ -219,6 +221,7 @@ export default function Register() {
           message={alert.message}
           type={alert.type}
         />
+      </div>
       </div>
     </div>
   );
