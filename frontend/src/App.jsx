@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import Home from './pages/Home';
 import MainLayout from './components/Layout/MainLayout';
 import Login from './pages/Auth/Login';
 import Register from './pages/Auth/Register';
@@ -10,12 +11,7 @@ function App() {
     <Router>
       <MainLayout>
         <Routes>
-          <Route path="/" element={
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-              <h1 className="text-4xl font-serif font-bold text-primary mb-4">Welcome to the Future of Blogging</h1>
-              <p className="text-lg text-gray-600">AI-powered content creation and consumption.</p>
-            </div>
-          } />
+          <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/post/:id" element={<PostView />} />

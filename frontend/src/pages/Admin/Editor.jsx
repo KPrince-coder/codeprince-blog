@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Save, ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '../../lib/supabase';
 import AgentSelector from '../../components/Editor/AI/AgentSelector';
 import SeoPanel from '../../components/Editor/AI/SeoPanel';
 import ReviewPanel from '../../components/Editor/AI/ReviewPanel';
@@ -10,14 +11,47 @@ export default function Editor() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [activeAgent, setActiveAgent] = useState('creator');
+  const [publishing, setPublishing] = useState(false);
+  const navigate = useNavigate();
 
   const handleDraftApply = (text) => {
     if (text.length < 100) {
-      // Likely a title
       setTitle(text);
     } else {
-      // Likely content
       setContent(prev => prev + '\n\n' + text);
+    }
+  };
+
+  const handlePublish = async () => {
+    if (!title || !content) return alert('Please add a title and content');
+    setPublishing(true);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return alert('You must be logged in to publish');
+
+      const response = await fetch('http://localhost:8000/api/posts/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          title,
+          content,
+          published: true
+        })
+      });
+
+      if (!response.ok) throw new Error('Failed to publish');
+      
+      const data = await response.json();
+      navigate(`/post/${data.id}`);
+    } catch (error) {
+      console.error('Publish error:', error);
+      alert('Failed to publish post');
+    } finally {
+      setPublishing(false);
     }
   };
 
@@ -36,9 +70,13 @@ export default function Editor() {
           <button className="text-gray-600 hover:text-gray-900 font-medium text-sm px-3 py-2">
             Preview
           </button>
-          <button className="bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-light flex items-center gap-2 font-medium transition-colors">
+          <button 
+            onClick={handlePublish}
+            disabled={publishing}
+            className="bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-light flex items-center gap-2 font-medium transition-colors disabled:opacity-50"
+          >
             <Save className="w-4 h-4" />
-            Publish
+            {publishing ? 'Publishing...' : 'Publish'}
           </button>
         </div>
       </header>
