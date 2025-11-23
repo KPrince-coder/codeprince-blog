@@ -1,11 +1,13 @@
 from fastapi import FastAPI
 from app.config import settings
 from app.routers import agents, posts
-from app.middleware import setup_cors
+from app.middleware import setup_cors, setup_logging
 
 app = FastAPI(title=settings.APP_NAME, debug=settings.DEBUG)
 
-# Setup middleware
+# Setup middleware (order matters: logging should be first)
+if settings.DEBUG:
+    setup_logging(app)  # Only enable in development
 setup_cors(app)
 
 # Include Routers
