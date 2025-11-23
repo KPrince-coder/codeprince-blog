@@ -1,13 +1,27 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-serif: 'Merriweather', serif;
+
+  --color-primary: #1a202c; /* Deep Navy/Charcoal */
+  --color-primary-light: #2d3748;
+  --color-accent: #3182ce; /* Vibrant Blue */
+  --color-accent-gold: #d69e2e; /* Subtle Gold */
+  --color-background: #f7fafc; /* Off-white */
+  --color-surface: #ffffff;
+}
+
+/* Import Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700&display=swap');
+
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+  font-family: var(--font-sans);
+  background-color: var(--color-background);
+  color: var(--color-primary);
 }
 
 body {
   margin: 0;
-  min-width: 320px;
   min-height: 100vh;
 }

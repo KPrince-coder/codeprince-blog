@@ -1,18 +1,25 @@
-import { useState } from 'react'
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import MainLayout from './components/Layout/MainLayout';
+import Login from './pages/Auth/Login';
+import Register from './pages/Auth/Register';
 
 function App() {
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-      <div className="bg-white p-8 rounded-lg shadow-lg">
-        <h1 className="text-3xl font-bold text-blue-600 mb-4">
-          Professional AI Blog
-        </h1>
-        <p className="text-gray-700">
-          Tailwind CSS is working correctly!
-        </p>
-      </div>
-    </div>
-  )
+    <Router>
+      <MainLayout>
+        <Routes>
+          <Route path="/" element={
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+              <h1 className="text-4xl font-serif font-bold text-primary mb-4">Welcome to the Future of Blogging</h1>
+              <p className="text-lg text-gray-600">AI-powered content creation and consumption.</p>
+            </div>
+          } />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Routes>
+      </MainLayout>
+    </Router>
+  );
 }
 
 export default App
