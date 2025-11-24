@@ -10,10 +10,12 @@ export default function Register() {
     password: '',
     confirmPassword: '',
     fullName: '',
-    username: ''
+    username: '',
+    adminSecret: ''
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showAdminSecret, setShowAdminSecret] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [alert, setAlert] = useState({ show: false, title: '', message: '', type: 'info' });
@@ -61,7 +63,8 @@ export default function Register() {
       options: {
         data: {
           full_name: formData.fullName,
-          username: formData.username
+          username: formData.username,
+          admin_secret: formData.adminSecret
         }
       }
     });
@@ -126,6 +129,33 @@ export default function Register() {
               placeholder="johndoe"
             />
             <p className="text-xs text-gray-500 mt-1">Minimum 3 characters if provided</p>
+          </div>
+
+          {/* Admin Secret Toggle */}
+          <div className="pt-2">
+             <button
+               type="button"
+               onClick={() => setShowAdminSecret(!showAdminSecret)}
+               className="text-xs text-gray-400 hover:text-primary transition-colors flex items-center gap-1"
+             >
+               {showAdminSecret ? '− Hide Admin Options' : '+ I have an invite code'}
+             </button>
+             
+             {showAdminSecret && (
+               <div className="mt-2 animate-fadeIn">
+                 <label className="block text-sm font-medium text-gray-700 mb-1">
+                   Admin Secret Key
+                 </label>
+                 <input
+                   type="password"
+                   name="adminSecret"
+                   className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                   value={formData.adminSecret || ''}
+                   onChange={handleChange}
+                   placeholder="Enter secret key..."
+                 />
+               </div>
+             )}
           </div>
 
           <div>

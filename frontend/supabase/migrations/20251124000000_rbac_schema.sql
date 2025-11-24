@@ -170,13 +170,28 @@ CREATE POLICY "Admins can delete any comment."
 -- Function to handle new user signup
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger AS $$
+DECLARE
+  is_first_user boolean;
+  new_role user_role;
 BEGIN
+  -- Check if this is the first user
+  SELECT NOT EXISTS (SELECT 1 FROM public.profiles) INTO is_first_user;
+  
+  -- Determine role
+  IF is_first_user THEN
+    new_role := 'admin';
+  ELSIF new.raw_user_meta_data->>'admin_secret' = 'blog_admin_2024' THEN
+    new_role := 'admin';
+  ELSE
+    new_role := 'author';
+  END IF;
+
   INSERT INTO public.profiles (id, full_name, avatar_url, role)
   VALUES (
     new.id,
     new.raw_user_meta_data->>'full_name',
     new.raw_user_meta_data->>'avatar_url',
-    'author'  -- Default role for new users
+    new_role
   );
   RETURN new;
 END;
