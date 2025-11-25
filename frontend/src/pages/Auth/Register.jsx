@@ -63,8 +63,8 @@ export default function Register() {
       options: {
         data: {
           full_name: formData.fullName,
-          username: formData.username,
-          admin_secret: formData.adminSecret
+          username: formData.username || null,
+          admin_secret: formData.adminSecret || null
         }
       }
     });
