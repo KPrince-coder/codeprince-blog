@@ -93,7 +93,12 @@ async def get_posts(
 
         # Apply filters
         if status:
-            query = query.eq("status", status)
+            # Convert status to published boolean
+            if status == "published":
+                query = query.eq("published", True)
+            elif status == "draft":
+                query = query.eq("published", False)
+            # Ignore other status values (like "archived") for now
         elif published is not None:
             # Legacy support for published parameter
             query = query.eq("published", published)

@@ -72,7 +72,7 @@ async def get_dashboard_stats(current_user=Depends(get_current_user)):
         published_result = (
             supabase.table("posts")
             .select("id", count="exact")
-            .eq("status", "published")
+            .eq("published", True)
             .execute()
         )
         published_posts = published_result.count or 0
@@ -81,7 +81,7 @@ async def get_dashboard_stats(current_user=Depends(get_current_user)):
         draft_result = (
             supabase.table("posts")
             .select("id", count="exact")
-            .eq("status", "draft")
+            .eq("published", False)
             .execute()
         )
         draft_posts = draft_result.count or 0
@@ -91,8 +91,8 @@ async def get_dashboard_stats(current_user=Depends(get_current_user)):
         total_users = users_result.count or 0
 
         # Get total views (sum of all post views)
-        views_result = supabase.table("posts").select("views").execute()
-        total_views = sum(post.get("views", 0) for post in (views_result.data or []))
+        views_result = supabase.table("posts").select("view_count").execute()
+        total_views = sum(post.get("view_count", 0) for post in (views_result.data or []))
 
         # Get posts created this month
         first_day_of_month = datetime.now().replace(
@@ -199,10 +199,10 @@ async def get_recent_posts(limit: int = 5, current_user=Depends(get_current_user
                     id=post["id"],
                     title=post["title"],
                     slug=post["slug"],
-                    status=post["status"],
+                    status="published" if post.get("published") else "draft",
                     author_name=author_name,
                     created_at=post["created_at"],
-                    views=post.get("views", 0),
+                    views=post.get("view_count", 0),
                 )
             )
 
