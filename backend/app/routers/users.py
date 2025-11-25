@@ -174,21 +174,30 @@ async def get_users(current_user=Depends(get_current_user)):
             "id, full_name, username, role, created_at, updated_at, avatar_url, posts(count)"
         ).order("created_at", desc=True).execute()
         
-        # Get email addresses from auth.users using admin client
+        # Get email addresses and confirmation status from auth.users using admin client
         admin_client = get_supabase_admin()
-        users_with_emails = []
+        users_with_details = []
         
         for profile in result.data:
-            # Get user email from auth
+            # Get user details from auth
             try:
                 auth_user = admin_client.auth.admin.get_user_by_id(profile["id"])
-                profile["email"] = auth_user.user.email if auth_user.user else None
-            except:
-                profile["email"] = None
-            
-            users_with_emails.append(profile)
+                if auth_user.user:
+                    profile["email"] = auth_user.user.email
+                    profile["email_confirmed"] = auth_user.user.email_confirmed_at is not None
+                    profile["last_sign_in"] = auth_user.user.last_sign_in_at
+                    profile["invited_at"] = auth_user.user.invited_at
+                    users_with_details.append(profile)
+                else:
+                    # Skip users without auth records (orphaned profiles)
+                    print(f"Skipping user {profile['id']} - no auth record found")
+                    continue
+            except Exception as e:
+                print(f"Error fetching auth data for user {profile['id']}: {e}")
+                # Skip users that cause errors (likely deleted from auth)
+                continue
         
-        return users_with_emails
+        return users_with_details
         
     except HTTPException:
         raise
@@ -259,6 +268,7 @@ async def update_user_role(
 async def delete_user(user_id: str, current_user=Depends(get_current_user)):
     """
     Delete a user account (admin only)
+    Deletes user's posts, comments, and profile before deleting auth account
     """
     try:
         current_user_id = current_user.user.id
@@ -277,9 +287,60 @@ async def delete_user(user_id: str, current_user=Depends(get_current_user)):
                 detail="You cannot delete your own account"
             )
         
-        # Delete user using admin client
         admin_client = get_supabase_admin()
-        admin_client.auth.admin.delete_user(user_id)
+        
+        # Use admin client for all deletions to bypass RLS
+        # Step 1: Delete user's comments (no FK constraint issues)
+        try:
+            admin_client.table("comments").delete().eq("user_id", user_id).execute()
+            print(f"Deleted comments for user {user_id}")
+        except Exception as e:
+            print(f"Error deleting comments: {e}")
+        
+        # Step 2: Delete user's posts (this will cascade delete related data)
+        try:
+            admin_client.table("posts").delete().eq("author_id", user_id).execute()
+            print(f"Deleted posts for user {user_id}")
+        except Exception as e:
+            print(f"Error deleting posts: {e}")
+        
+        # Step 3: Delete user engagement data
+        try:
+            admin_client.table("post_engagement").delete().eq("user_id", user_id).execute()
+            print(f"Deleted engagement data for user {user_id}")
+        except Exception as e:
+            print(f"Error deleting engagement: {e}")
+        
+        # Step 4: Delete user activity
+        try:
+            admin_client.table("user_activity").delete().eq("user_id", user_id).execute()
+            print(f"Deleted activity for user {user_id}")
+        except Exception as e:
+            print(f"Error deleting activity: {e}")
+        
+        # Step 5: Delete the profile
+        try:
+            admin_client.table("profiles").delete().eq("id", user_id).execute()
+            print(f"Deleted profile for user {user_id}")
+        except Exception as e:
+            error_msg = str(e)
+            print(f"Error deleting profile: {error_msg}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to delete user profile: {error_msg}"
+            )
+        
+        # Step 6: Delete from auth (should work now that all FK constraints are resolved)
+        try:
+            admin_client.auth.admin.delete_user(user_id, should_soft_delete=False)
+            print(f"Deleted auth user {user_id}")
+        except Exception as delete_error:
+            error_msg = str(delete_error)
+            print(f"Auth delete error: {error_msg}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to delete user from authentication: {error_msg}"
+            )
         
         return {
             "success": True,
@@ -289,8 +350,9 @@ async def delete_user(user_id: str, current_user=Depends(get_current_user)):
     except HTTPException:
         raise
     except Exception as e:
-        print(f"Error deleting user: {e}")
+        error_msg = str(e)
+        print(f"Error deleting user: {error_msg}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to delete user: {str(e)}"
+            detail=f"Failed to delete user: {error_msg}"
         )
