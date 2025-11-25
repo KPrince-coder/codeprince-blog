@@ -57,30 +57,68 @@ export default function Register() {
       return;
     }
 
-    const { error } = await supabase.auth.signUp({
-      email: formData.email,
-      password: formData.password,
-      options: {
-        data: {
-          full_name: formData.fullName,
-          username: formData.username || null,
-          admin_secret: formData.adminSecret || null
-        }
-      }
-    });
+    try {
+      // Prepare metadata - only include non-empty values
+      const metadata = {
+        full_name: formData.fullName.trim()
+      };
 
-    if (error) {
-      setError(error.message);
-    } else {
-      setAlert({
-        show: true,
-        title: 'Registration Successful!',
-        message: 'Please check your email to confirm your account before logging in.',
-        type: 'success'
+      // Only add username if provided and not empty
+      if (formData.username && formData.username.trim()) {
+        metadata.username = formData.username.trim();
+      }
+
+      // Only add admin secret if provided
+      if (formData.adminSecret && formData.adminSecret.trim()) {
+        metadata.admin_secret = formData.adminSecret.trim();
+      }
+
+      const { data, error } = await supabase.auth.signUp({
+        email: formData.email.trim(),
+        password: formData.password,
+        options: {
+          data: metadata,
+          emailRedirectTo: `${window.location.origin}/login`
+        }
       });
-      setTimeout(() => navigate('/login'), 3000);
+
+      if (error) {
+        // Handle specific error cases
+        if (error.message.includes('already registered')) {
+          setError('This email is already registered. Please login instead.');
+        } else if (error.message.includes('Username already taken')) {
+          setError('This username is already taken. Please choose another.');
+        } else {
+          setError(error.message);
+        }
+        setLoading(false);
+        return;
+      }
+
+      // Check if email confirmation is required
+      if (data?.user && !data.session) {
+        setAlert({
+          show: true,
+          title: 'Check Your Email!',
+          message: 'We sent you a confirmation link. Please check your email to complete registration.',
+          type: 'success'
+        });
+      } else {
+        // Auto-login successful (email confirmation disabled)
+        setAlert({
+          show: true,
+          title: 'Welcome!',
+          message: 'Your account has been created successfully. Redirecting...',
+          type: 'success'
+        });
+        setTimeout(() => navigate('/admin/dashboard'), 2000);
+      }
+    } catch (err) {
+      console.error('Registration error:', err);
+      setError('An unexpected error occurred. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
