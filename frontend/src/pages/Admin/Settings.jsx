@@ -351,24 +351,25 @@ export default function Settings() {
         </div>
 
         {/* Tabs - Responsive */}
-        <div className="border-b border-gray-200 overflow-x-auto">
-          <nav className="-mb-px flex space-x-4 sm:space-x-8 min-w-max sm:min-w-0">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 py-4 px-2 sm:px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                <tab.icon className="w-5 h-5" />
-                <span className="hidden sm:inline">{tab.name}</span>
-                <span className="sm:hidden">{tab.name}</span>
-              </button>
-            ))}
-          </nav>
+        <div className="border-b border-gray-200">
+          <div className="overflow-x-auto overflow-y-hidden scrollbar-hide">
+            <nav className="-mb-px flex space-x-4 sm:space-x-8">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2 py-4 px-2 sm:px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
+                    activeTab === tab.id
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  <tab.icon className="w-5 h-5 flex-shrink-0" />
+                  <span>{tab.name}</span>
+                </button>
+              ))}
+            </nav>
+          </div>
         </div>
 
         {/* Profile Tab */}
@@ -883,7 +884,7 @@ export default function Settings() {
 
         {/* System Tab (Admin Only) */}
         {activeTab === 'system' && (
-          <RoleGate role="admin">
+          <RoleGate requiredRole="admin">
             <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 space-y-6">
               <div className="border-b border-gray-200 pb-4">
                 <div className="flex items-center gap-2 mb-2">
