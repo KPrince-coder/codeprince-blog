@@ -17,6 +17,11 @@
   font-family: var(--font-sans);
   background-color: var(--color-background);
   color: var(--color-primary);
+  scrollbar-gutter: stable; /* Prevent layout shift */
+}
+
+html {
+  overflow-y: scroll; /* Fallback for older browsers */
 }
 
 body {
