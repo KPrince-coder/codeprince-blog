@@ -206,7 +206,7 @@ async def get_post_performance(
         posts_result = (
             supabase.table("posts")
             .select("id, title, slug, view_count, created_at")
-            .eq("status", "published")
+            .eq("published", True)
             .execute()
         )
 
