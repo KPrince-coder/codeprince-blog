@@ -8,12 +8,17 @@ import AdminLayout from '../../layouts/AdminLayout';
 import Spinner from '../../components/UI/Spinner';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth, usePermissions } from '../../hooks/useAuth';
-import { supabase } from '../../lib/supabase';
+import { postsApi } from '../../api/client';
 import ConfirmDialog from '../../components/UI/ConfirmDialog';
+
+/**
+ * PostsManager component - Manage all blog posts with bulk operations
+ */  
 
 export default function PostsManager() {
   const { user } = useAuth();
   const { canEdit, canDelete } = usePermissions();
+  const { showToast } = useToast();
   const [posts, setPosts] = useState([]);
   const [filteredPosts, setFilteredPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -23,7 +28,6 @@ export default function PostsManager() {
   const [sortOrder, setSortOrder] = useState('desc');
   const [selectedPosts, setSelectedPosts] = useState([]);
   const [confirm, setConfirm] = useState({ show: false, title: '', message: '', onConfirm: null });
-  const toast = useToast();
 
   useEffect(() => {
     fetchPosts();
@@ -33,31 +37,17 @@ export default function PostsManager() {
     filterAndSortPosts();
   }, [posts, searchTerm, statusFilter, sortBy, sortOrder]);
 
+  /**
+   * Fetch all posts from backend API
+   */
   const fetchPosts = async () => {
     try {
-      const { data, error } = await supabase
-        .from('posts')
-        .select(`
-          id,
-          title,
-          created_at,
-          published,
-          view_count,
-          reading_time,
-          profiles:author_id (full_name)
-        `)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
+      setLoading(true);
+      const data = await postsApi.getAll();
       setPosts(data || []);
     } catch (error) {
       console.error('Error fetching posts:', error);
-      setAlert({
-        show: true,
-        title: 'Error',
-        message: 'Failed to load posts',
-        type: 'error'
-      });
+      showToast('Failed to load posts', 'error');
     } finally {
       setLoading(false);
     }
@@ -113,6 +103,9 @@ export default function PostsManager() {
     );
   };
 
+  /**
+   * Handle bulk delete of selected posts
+   */
   const handleBulkDelete = () => {
     setConfirm({
       show: true,
@@ -120,110 +113,17 @@ export default function PostsManager() {
       message: `Are you sure you want to delete ${selectedPosts.length} post(s)? This cannot be undone.`,
       onConfirm: async () => {
         try {
-          const { error } = await supabase
-            .from('posts')
-            .delete()
-            .in('id', selectedPosts);
-
-          if (error) throw error;
-
-          setAlert({
-            show: true,
-            title: 'Success',
-            message: `${selectedPosts.length} post(s) deleted successfully`,
-            type: 'success'
-          });
-
+          await postsApi.bulkDelete(selectedPosts);
+          showToast(`${selectedPosts.length} post(s) deleted successfully`, 'success');
           setSelectedPosts([]);
-          fetchPosts();
+          await fetchPosts();
         } catch (error) {
-          console.error('Bulk delete error:', error);
-          setAlert({
-            show: true,
-            title: 'Error',
-            message: 'Failed to delete posts',
-            type: 'error'
-          });
+          console.error('Error deleting posts:', error);
+          showToast('Failed to delete posts', 'error');
         }
-        setConfirm({ ...confirm, show: false });
       }
     });
   };
-
-  const handleBulkPublish = async (publish) => {
-    try {
-      const { error } = await supabase
-        .from('posts')
-        .update({ published: publish })
-        .in('id', selectedPosts);
-
-      if (error) throw error;
-
-      setAlert({
-        show: true,
-        title: 'Success',
-        message: `${selectedPosts.length} post(s) ${publish ? 'published' : 'unpublished'}`,
-        type: 'success'
-      });
-
-      setSelectedPosts([]);
-      fetchPosts();
-    } catch (error) {
-      console.error('Bulk publish error:', error);
-      setAlert({
-        show: true,
-        title: 'Error',
-        message: 'Failed to update posts',
-        type: 'error'
-      });
-    }
-  };
-
-  const handleDeletePost = (postId, postTitle) => {
-    setConfirm({
-      show: true,
-      title: 'Delete Post',
-      message: `Are you sure you want to delete "${postTitle}"?`,
-      onConfirm: async () => {
-        try {
-          const { error } = await supabase
-            .from('posts')
-            .delete()
-            .eq('id', postId);
-
-          if (error) throw error;
-
-          setAlert({
-            show: true,
-            title: 'Success',
-            message: 'Post deleted successfully',
-            type: 'success'
-          });
-
-          fetchPosts();
-        } catch (error) {
-          console.error('Delete error:', error);
-          setAlert({
-            show: true,
-            title: 'Error',
-            message: 'Failed to delete post',
-            type: 'error'
-          });
-        }
-        setConfirm({ ...confirm, show: false });
-      }
-    });
-  };
-
-  if (loading) {
-    return (
-      <AdminLayout>
-        <div className="flex items-center justify-center h-64">
-          <Spinner size="lg" text="Loading posts..." />
-        </div>
-      </AdminLayout>
-    );
-  }
 
   return (
     <AdminLayout>

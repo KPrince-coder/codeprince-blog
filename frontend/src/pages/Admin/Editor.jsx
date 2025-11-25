@@ -1,26 +1,29 @@
 import { useState, useEffect } from 'react';
 import { Save, ArrowLeft, Eye, Clock } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { supabase } from '../../lib/supabase';
 import AgentSelector from '../../components/Editor/AI/AgentSelector';
 import SeoPanel from '../../components/Editor/AI/SeoPanel';
 import ReviewPanel from '../../components/Editor/AI/ReviewPanel';
 import DraftPanel from '../../components/Editor/AI/DraftPanel';
 import RichMarkdownEditor from '../../components/Editor/RichMarkdownEditor';
 import PreviewModal from '../../components/Editor/PreviewModal';
-import AlertDialog from '../../components/UI/AlertDialog';
+import { useToast } from '../../contexts/ToastContext';
 import ConfirmDialog from '../../components/UI/ConfirmDialog';
 import { useAutosave, loadDraft, clearDraft } from '../../hooks/useAutosave';
 import { postsApi } from '../../api/client';
 
+/**
+ * Editor component - Create and edit blog posts with AI assistance
+ */
+
 export default function Editor() {
+  const { showToast } = useToast();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [activeAgent, setActiveAgent] = useState('creator');
   const [publishing, setPublishing] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [lastSaved, setLastSaved] = useState(null);
-  const [alert, setAlert] = useState({ show: false, title: '', message: '', type: 'info' });
   const [confirm, setConfirm] = useState({ show: false, title: '', message: '', onConfirm: null });
   const navigate = useNavigate();
 
@@ -52,46 +55,24 @@ export default function Editor() {
     }
   };
 
+  /**
+   * Handle publish post - create new post via API
+   */
   const handlePublish = async () => {
     if (!title || !content) {
-      setAlert({
-        show: true,
-        title: 'Missing Information',
-        message: 'Please add both a title and content before publishing.',
-        type: 'warning'
-      });
+      showToast('Please add both a title and content before publishing', 'warning');
       return;
     }
     setPublishing(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        setPublishing(false);
-        setAlert({
-          show: true,
-          title: 'Authentication Required',
-          message: 'You must be logged in to publish. Please log in and try again.',
-          type: 'warning'
-        });
-        return;
-      }
-
-      const data = await postsApi.create(
-        { title, content, published: true },
-        session.access_token
-      );
-      
+      const data = await postsApi.create({ title, content, published: true });
       clearDraft(); // Clear the saved draft after publishing
+      showToast('Post published successfully!', 'success');
       navigate(`/post/${data.id}`);
     } catch (error) {
       console.error('Publish error:', error);
-      setAlert({
-        show: true,
-        title: 'Publish Failed',
-        message: 'Failed to publish post. Please try again.',
-        type: 'error'
-      });
+      showToast('Failed to publish post. Please try again.', 'error');
     } finally {
       setPublishing(false);
     }
@@ -200,15 +181,6 @@ export default function Editor() {
         onClose={() => setShowPreviewModal(false)}
         title={title}
         content={content}
-      />
-
-      {/* Alert Dialog */}
-      <AlertDialog
-        isOpen={alert.show}
-        onClose={() => setAlert({ ...alert, show: false })}
-        title={alert.title}
-        message={alert.message}
-        type={alert.type}
       />
 
       {/* Confirm Dialog */}

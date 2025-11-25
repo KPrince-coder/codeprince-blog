@@ -7,17 +7,18 @@ import {
 import AdminLayout from '../../layouts/AdminLayout';
 import Spinner from '../../components/UI/Spinner';
 import { useAuth, usePermissions } from '../../hooks/useAuth';
-import { supabase } from '../../lib/supabase';
+import { dashboardApi } from '../../api/client';
+import { useToast } from '../../contexts/ToastContext';
 
+/**
+ * Dashboard page component
+ * Displays overview statistics and recent activity for admin users
+ */
 export default function Dashboard() {
   const { profile } = useAuth();
   const { canManageUsers, canViewAnalytics } = usePermissions();
-  const [stats, setStats] = useState({
-    totalPosts: 0,
-    publishedPosts: 0,
-    draftPosts: 0,
-    totalViews: 0
-  });
+  const { showToast } = useToast();
+  const [stats, setStats] = useState(null);
   const [recentPosts, setRecentPosts] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -25,30 +26,23 @@ export default function Dashboard() {
     fetchDashboardData();
   }, []);
 
+  /**
+   * Fetch dashboard statistics and recent posts from API
+   */
   const fetchDashboardData = async () => {
     try {
-      // Fetch posts statistics
-      const { data: posts } = await supabase
-        .from('posts')
-        .select('id, published, view_count');
+      setLoading(true);
+      
+      // Fetch stats from backend
+      const statsData = await dashboardApi.getStats();
+      setStats(statsData);
 
-      const totalPosts = posts?.length || 0;
-      const publishedPosts = posts?.filter(p => p.published).length || 0;
-      const draftPosts = totalPosts - publishedPosts;
-      const totalViews = posts?.reduce((sum, p) => sum + (p.view_count || 0), 0) || 0;
-
-      setStats({ totalPosts, publishedPosts, draftPosts, totalViews });
-
-      // Fetch recent posts
-      const { data: recent } = await supabase
-        .from('posts')
-        .select('id, title, created_at, published, profiles(full_name)')
-        .order('created_at', { ascending: false })
-        .limit(5);
-
-      setRecentPosts(recent || []);
+      // Fetch recent posts from backend
+      const postsData = await dashboardApi.getRecentPosts(5);
+      setRecentPosts(postsData || []);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
+      showToast('Failed to load dashboard data', 'error');
     } finally {
       setLoading(false);
     }
@@ -119,42 +113,6 @@ export default function Dashboard() {
               <Award className="w-24 h-24 opacity-20" />
             </div>
           </div>
-        </div>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <StatCard
-            title="Total Posts"
-            value={stats.totalPosts}
-            icon={FileText}
-            color="bg-blue-500"
-          />
-          <StatCard
-            title="Published"
-            value={stats.publishedPosts}
-            icon={Eye}
-            color="bg-green-500"
-            trend="+12%"
-          />
-          <StatCard
-            title="Drafts"
-            value={stats.draftPosts}
-            icon={Clock}
-            color="bg-yellow-500"
-          />
-          {canViewAnalytics && (
-            <StatCard
-              title="Total Views"
-              value={stats.totalViews.toLocaleString()}
-              icon={BarChart3}
-              color="bg-purple-500"
-              trend="+23%"
-            />
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Quick Actions */}
           <div className="lg:col-span-1">
             <h3 className="text-lg font-bold text-gray-900 mb-4">Quick Actions</h3>
             <div className="space-y-3">

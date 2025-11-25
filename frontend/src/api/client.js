@@ -543,3 +543,249 @@ export default {
   engagement: engagementApi,
   getApiUrl,
 };
+
+/**
+ * Dashboard API
+ * Endpoints for dashboard statistics and recent activity
+ */
+export const dashboardApi = {
+  /**
+   * Get dashboard statistics
+   * @returns {Promise<Object>} Dashboard stats including post counts, user counts, views, and monthly metrics
+   */
+  getStats: async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
+      }
+
+      return await apiFetch('/api/dashboard/stats', {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+    } catch (error) {
+      console.error('Get dashboard stats error:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Get recent posts for dashboard
+   * @param {number} limit - Number of posts to return (default: 5, max: 20)
+   * @returns {Promise<Array>} Recent posts with author information
+   */
+  getRecentPosts: async (limit = 5) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
+      }
+
+      const params = new URLSearchParams({  limit: limit.toString() });
+      
+      return await apiFetch(`/api/dashboard/recent-posts?${params}`, {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+    } catch (error) {
+      console.error('Get recent posts error:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Get recent activity log
+   * @param {number} limit - Number of activity entries (default: 10, max: 50)
+   * @returns {Promise<Array>} Recent activity log entries
+   */
+  getActivity: async (limit = 10) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
+      }
+
+      const params = new URLSearchParams({ limit: limit.toString() });
+      
+      return await apiFetch(`/api/dashboard/activity?${params}`, {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+    } catch (error) {
+      console.error('Get activity error:', error);
+      throw error;
+    }
+  },
+};
+
+/**
+ * Analytics API
+ * Endpoints for analytics data and performance metrics
+ */
+export const analyticsApi = {
+  /**
+   * Get analytics overview
+   * @param {string} dateFrom - Start date (ISO format, optional)
+   * @param {string} dateTo - End date (ISO format, optional)
+   * @returns {Promise<Object>} Analytics overview with views, engagement, and metrics
+   */
+  getOverview: async (dateFrom = null, dateTo = null) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
+      }
+
+      const params = new URLSearchParams();
+      if (dateFrom) params.append('date_from', dateFrom);
+      if (dateTo) params.append('date_to', dateTo);
+      
+      const queryString = params.toString() ? `?${params}` : '';
+      
+      return await apiFetch(`/api/analytics/overview${queryString}`, {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+    } catch (error) {
+      console.error('Get analytics overview error:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Get top performing posts
+   * @param {number} limit - Number of posts to return (default: 10, max: 50)
+   * @param {string} sortBy - Sort by metric: views, likes, shares, comments (default: views)
+   * @returns {Promise<Array>} Top performing posts with engagement metrics
+   */
+  getTopPosts: async (limit = 10, sortBy = 'views') => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
+      }
+
+      const params = new URLSearchParams({
+        limit: limit.toString(),
+        sort_by: sortBy,
+      });
+      
+      return await apiFetch(`/api/analytics/posts/performance?${params}`, {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+    } catch (error) {
+      console.error('Get top posts error:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Export analytics data
+   * @param {string} format - Export format: csv, json, pdf
+   * @param {string} dateFrom - Start date (ISO format, optional)
+   * @param {string} dateTo - End date (ISO format, optional)
+   * @returns {Promise<Blob>} File blob for download
+   */
+  exportData: async (format, dateFrom = null, dateTo = null) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
+      }
+
+      const params = new URLSearchParams();
+      if (dateFrom) params.append('date_from', dateFrom);
+      if (dateTo) params.append('date_to', dateTo);
+      
+      const queryString = params.toString() ? `?${params}` : '';
+const url = `${API_URL}/api/analytics/export/${format}${queryString}`;
+      
+      const response = await fetch(url, {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Export failed: ${response.statusText}`);
+      }
+      
+      return await response.blob();
+    } catch (error) {
+      console.error('Export analytics error:', error);
+      throw error;
+    }
+  },
+};
+
+// Enhance existing postsApi with bulk operations
+postsApi.bulkPublish = async (postIds, publish) => {
+  /**
+   * Bulk publish or unpublish posts
+   * @param {Array<string>} postIds - Array of post IDs
+   * @param {boolean} publish - True to publish, false to unpublish
+   * @returns {Promise<Object>} Result with count and success message
+   */
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+      throw new Error('Authentication required');
+    }
+
+    return await apiFetch('/api/posts/bulk/publish', {
+      method: 'PATCH',
+      headers: {
+ 'Authorization': `Bearer ${session.access_token}`,
+      },
+      body: {
+        post_ids: postIds,
+        publish: publish,
+      },
+    });
+  } catch (error) {
+    console.error('Bulk publish error:', error);
+    throw error;
+  }
+};
+
+postsApi.bulkDelete = async (postIds) => {
+  /**
+   * Bulk delete posts
+   * @param {Array<string>} postIds - Array of post IDs
+   * @returns {Promise<Object>} Result with count and success message
+   */
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+      throw new Error('Authentication required');
+    }
+
+    return await apiFetch('/api/posts/bulk', {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${session.access_token}`,
+      },
+      body: {
+        post_ids: postIds,
+      },
+    });
+  } catch (error) {
+    console.error('Bulk delete error:', error);
+    throw error;
+  }
+};

@@ -1,172 +1,82 @@
 import { useState, useEffect } from 'react';
 import { 
-  TrendingUp, Users, Eye, BarChart3, Download, Calendar, Filter
+  TrendingUp, Users, Eye, BarChart3, Download, MessageCircle, Share2, Heart
 } from 'lucide-react';
-import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { format, subDays, startOfDay } from 'date-fns';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { subDays } from 'date-fns';
 import AdminLayout from '../../layouts/AdminLayout';
 import Spinner from '../../components/UI/Spinner';
 import { useAuth } from '../../hooks/useAuth';
-import { supabase } from '../../lib/supabase';
-import AlertDialog from '../../components/UI/AlertDialog';
+import { analyticsApi } from '../../api/client';
+import { useToast } from '../../contexts/ToastContext';
 
+/**
+ * Analytics page component - displays comprehensive analytics and performance metrics
+ */
 export default function Analytics() {
   const { profile } = useAuth();
+  const { showToast } = useToast();
   const [loading, setLoading] = useState(true);
-  const [timeRange, setTimeRange] = useState('7days'); // '7days', '30days', '90days'
-  const [viewsData, setViewsData] = useState([]);
+  const [timeRange, setTimeRange] = useState('30'); // days
+  const [overview, setOverview] = useState(null);
   const [topPosts, setTopPosts] = useState([]);
-  const [deviceStats, setDeviceStats] = useState([]);
-  const [engagementStats, setEngagementStats] = useState({});
-  const [alert, setAlert] = useState({ show: false, title: '', message: '', type: 'info' });
+  const [sortBy, setSortBy] = useState('views');
 
   useEffect(() => {
     fetchAnalytics();
-  }, [timeRange]);
+  }, [timeRange, sortBy]);
 
+  /**
+   * Fetch analytics data from backend API
+   */
   const fetchAnalytics = async () => {
     setLoading(true);
     try {
-      const days = timeRange === '7days' ? 7 : timeRange === '30days' ? 30 : 90;
-      const startDate = startOfDay(subDays(new Date(), days));
+      const days = parseInt(timeRange);
+      const dateFrom = subDays(new Date(), days).toISOString();
+      const dateTo = new Date().toISOString();
 
-      // Fetch daily views
-      const { data: views } = await supabase
-        .from('post_views')
-        .select('viewed_at')
-        .gte('viewed_at', startDate.toISOString());
+      // Fetch overview from backend
+      const overviewData = await analyticsApi.getOverview(dateFrom, dateTo);
+      setOverview(overviewData);
 
-      // Group by date
-      const viewsByDate = {};
-      views?.forEach(view => {
-        const date = format(new Date(view.viewed_at), 'MMM dd');
-        viewsByDate[date] = (viewsByDate[date] || 0) + 1;
-      });
-
-      const chartData = Object.keys(viewsByDate).map(date => ({
-        date,
-        views: viewsByDate[date]
-      }));
-
-      setViewsData(chartData);
-
-      // Fetch top posts
-      const { data: posts } = await supabase
-        .from('posts')
-        .select('id, title, view_count')
-        .order('view_count', { ascending: false })
-        .limit(5);
-
-      setTopPosts(posts || []);
-
-      // Fetch device stats
-      const { data: devices } = await supabase
-        .from('post_views')
-        .select('device_type')
-        .gte('viewed_at', startDate.toISOString());
-
-      const deviceCounts = {};
-      devices?.forEach(d => {
-        const type = d.device_type || 'unknown';
-        deviceCounts[type] = (deviceCounts[type] || 0) + 1;
-      });
-
-      const deviceData = Object.keys(deviceCounts).map(name => ({
-        name: name.charAt(0).toUpperCase() + name.slice(1),
-        value: deviceCounts[name]
-      }));
-
-      setDeviceStats(deviceData);
-
-      // Fetch engagement stats
-      const { data: engagements } = await supabase
-        .from('post_engagement')
-        .select('engagement_type');
-
-      const engagementCounts = {
-        likes: 0,
-        shares: 0,
-        bookmarks: 0
-      };
-
-      engagements?.forEach(e => {
-        if (engagementCounts.hasOwnProperty(e.engagement_type)) {
-          engagementCounts[e.engagement_type]++;
-        }
-      });
-
-      setEngagementStats(engagementCounts);
+      // Fetch top posts from backend
+      const postsData = await analyticsApi.getTopPosts(10, sortBy);
+      setTopPosts(postsData || []);
     } catch (error) {
       console.error('Error fetching analytics:', error);
+      showToast('Failed to load analytics data', 'error');
     } finally {
       setLoading(false);
     }
   };
 
-  const exportData = (format) => {
+  /**
+   * Export analytics data in specified format
+   */
+  const exportData = async (format) => {
     try {
-      const data = {
-        timeRange,
-        generatedAt: new Date().toISOString(),
-        views: viewsData,
-        topPosts,
-        deviceStats,
-        engagementStats
-      };
+      const days = parseInt(timeRange);
+      const dateFrom = subDays(new Date(), days).toISOString();
+      const dateTo = new Date().toISOString();
 
-      let content, mimeType, filename;
-
-      if (format === 'json') {
-        content = JSON.stringify(data, null, 2);
-        mimeType = 'application/json';
-        filename = `analytics-${timeRange}-${Date.now()}.json`;
-      } else {
-        // CSV format
-        const csvLines = [
-          'Metric,Value',
-          `Total Views,${viewsData.reduce((sum, d) => sum + d.views, 0)}`,
-          `Top Post,${topPosts[0]?.title || 'N/A'}`,
-          `Total Likes,${engagementStats.likes || 0}`,
-          `Total Shares,${engagementStats.shares || 0}`,
-          `Total Bookmarks,${engagementStats.bookmarks || 0}`,
-          '',
-          'Daily Views',
-          'Date,Views',
-          ...viewsData.map(d => `${d.date},${d.views}`)
-        ];
-        content = csvLines.join('\n');
-        mimeType = 'text/csv';
-        filename = `analytics-${timeRange}-${Date.now()}.csv`;
-      }
-
-      const blob = new Blob([content], { type: mimeType });
+      const blob = await analyticsApi.exportData(format, dateFrom, dateTo);
+      
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = filename;
+      a.download = `analytics_${format}_${Date.now()}.${format}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      setAlert({
-        show: true,
-        title: 'Export Successful',
-        message: `Analytics data exported as ${format.toUpperCase()}`,
-        type: 'success'
-      });
+      showToast(`Analytics exported as ${format.toUpperCase()}`, 'success');
     } catch (error) {
       console.error('Export error:', error);
-      setAlert({
-        show: true,
-        title: 'Export Failed',
-        message: 'Failed to export analytics data',
-        type: 'error'
-      });
+      showToast(`Failed to export as ${format.toUpperCase()}`, 'error');
     }
   };
-
-  const COLORS = ['#1a202c', '#4299e1', '#48bb78', '#ed8936'];
 
   if (loading) {
     return (
@@ -191,17 +101,17 @@ export default function Analytics() {
           <div className="flex items-center gap-3">
             {/* Time Range Filter */}
             <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg p-1">
-              {['7days', '30days', '90days'].map((range) => (
+              {[{ val: '7', label: 'Last 7 Days' }, { val: '30', label: 'Last 30 Days' }, { val: '90', label: 'Last 90 Days' }].map(({ val, label }) => (
                 <button
-                  key={range}
-                  onClick={() => setTimeRange(range)}
+                  key={val}
+                  onClick={() => setTimeRange(val)}
                   className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                    timeRange === range
+                    timeRange === val
                       ? 'bg-primary text-white'
                       : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
-                  {range === '7days' ? 'Last 7 Days' : range === '30days' ? 'Last 30 Days' : 'Last 90 Days'}
+                  {label}
                 </button>
               ))}
             </div>
@@ -231,7 +141,7 @@ export default function Analytics() {
         </div>
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <div className="bg-white p-6 rounded-xl border border-gray-200">
             <div className="flex items-center justify-between mb-4">
               <div className="p-3 rounded-lg bg-blue-500">
@@ -240,19 +150,19 @@ export default function Analytics() {
               <TrendingUp className="w-5 h-5 text-green-500" />
             </div>
             <h3 className="text-2xl font-bold text-gray-900">
-              {viewsData.reduce((sum, d) => sum + d.views, 0).toLocaleString()}
+              {overview?.total_views?.toLocaleString() || 0}
             </h3>
             <p className="text-sm text-gray-600 mt-1">Total Views</p>
           </div>
 
           <div className="bg-white p-6 rounded-xl border border-gray-200">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-3 rounded-lg bg-green-500">
-                <Users className="w-6 h-6 text-white" />
+              <div className="p-3 rounded-lg bg-pink-500">
+                <Heart className="w-6 h-6 text-white" />
               </div>
             </div>
             <h3 className="text-2xl font-bold text-gray-900">
-              {engagementStats.likes || 0}
+              {overview?.total_likes || 0}
             </h3>
             <p className="text-sm text-gray-600 mt-1">Total Likes</p>
           </div>
@@ -260,117 +170,113 @@ export default function Analytics() {
           <div className="bg-white p-6 rounded-xl border border-gray-200">
             <div className="flex items-center justify-between mb-4">
               <div className="p-3 rounded-lg bg-purple-500">
-                <BarChart3 className="w-6 h-6 text-white" />
+                <Share2 className="w-6 h-6 text-white" />
               </div>
             </div>
             <h3 className="text-2xl font-bold text-gray-900">
-              {engagementStats.shares || 0}
+              {overview?.total_shares || 0}
             </h3>
             <p className="text-sm text-gray-600 mt-1">Total Shares</p>
           </div>
 
           <div className="bg-white p-6 rounded-xl border border-gray-200">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-3 rounded-lg bg-yellow-500">
-                <Calendar className="w-6 h-6 text-white" />
+              <div className="p-3 rounded-lg bg-green-500">
+                <MessageCircle className="w-6 h-6 text-white" />
               </div>
             </div>
             <h3 className="text-2xl font-bold text-gray-900">
-              {engagementStats.bookmarks || 0}
+              {overview?.total_comments || 0}
             </h3>
-            <p className="text-sm text-gray-600 mt-1">Bookmarks</p>
+            <p className="text-sm text-gray-600 mt-1">Comments</p>
           </div>
         </div>
 
-        {/* Charts Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Views Over Time */}
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">Views Over Time</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={viewsData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="date" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Line type="monotone" dataKey="views" stroke="#1a202c" strokeWidth={2} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Device Breakdown */}
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">Device Breakdown</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={deviceStats}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                  outerRadius={100}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {deviceStats.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Top Posts */}
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">Top Performing Posts</h3>
-            <div className="space-y-3">
-              {topPosts.map((post, index) => (
-                <div key={post.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <span className="flex items-center justify-center w-8 h-8 bg-primary text-white rounded-full font-bold text-sm">
-                      {index + 1}
-                    </span>
-                    <span className="font-medium text-gray-900 text-sm">{post.title}</span>
-                  </div>
-                  <span className="text-sm font-semibold text-gray-600">
-                    {post.view_count?.toLocaleString()} views
-                  </span>
-                </div>
-              ))}
+        {/* Top Performing Posts */}
+        <div className="bg-white rounded-xl border border-gray-200">
+          <div className="p-6 border-b border-gray-200">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-gray-900">Top Performing Posts</h3>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="px-3 py-2 border border-gray-200 rounded-lg text-sm"
+              >
+                <option value="views">Sort by Views</option>
+                <option value="likes">Sort by Likes</option>
+                <option value="shares">Sort by Shares</option>
+                <option value="comments">Sort by Comments</option>
+              </select>
             </div>
           </div>
+          
+          {topPosts.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Title
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Views
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Likes
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Shares
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Comments
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {topPosts.map((post, index) => (
+                    <tr key={post.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-gray-500">#{index + 1}</span>
+                          <span className="text-sm font-medium text-gray-900">{post.title}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-600">{post.views.toLocaleString()}</td>
+                      <td className="px-6 py-4 text-sm text-gray-600">{post.likes.toLocaleString()}</td>
+                      <td className="px-6 py-4 text-sm text-gray-600">{post.shares.toLocaleString()}</td>
+                      <td className="px-6 py-4 text-sm text-gray-600">{post.comments.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="text-center py-12 text-gray-500">
+              <BarChart3 className="w-12 h-12 mx-auto mb-3 opacity-20" />
+              <p>No analytics data available for the selected period</p>
+            </div>
+          )}
+        </div>
 
-          {/* Engagement Metrics */}
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">Engagement Metrics</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={[
-                { name: 'Likes', value: engagementStats.likes || 0 },
-                { name: 'Shares', value: engagementStats.shares || 0 },
-                { name: 'Bookmarks', value: engagementStats.bookmarks || 0 }
-              ]}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="value" fill="#1a202c" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+        {/* Engagement Chart */}
+        <div className="bg-white p-6 rounded-xl border border-gray-200">
+          <h3 className="text-lg font-bold text-gray-900 mb-4">Engagement Overview</h3>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={[
+              { name: 'Views', value: overview?.total_views || 0 },
+              { name: 'Likes', value: overview?.total_likes || 0 },
+              { name: 'Shares', value: overview?.total_shares || 0 },
+              { name: 'Comments', value: overview?.total_comments || 0 }
+            ]}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="name" />
+              <YAxis />
+              <Tooltip />
+              <Bar dataKey="value" fill="#1a202c" />
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
-
-      {/* Alert Dialog */}
-      <AlertDialog
-        isOpen={alert.show}
-        onClose={() => setAlert({ ...alert, show: false })}
-        title={alert.title}
-        message={alert.message}
-        type={alert.type}
-      />
     </AdminLayout>
   );
 }
