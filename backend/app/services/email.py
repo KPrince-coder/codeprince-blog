@@ -28,14 +28,7 @@ async def send_invitation_email(
         dict: Response from Resend API
     """
     if not settings.SMTP_USERNAME or not settings.SMTP_PASSWORD:
-        raise Exception("SMTP credentials not configured. Please set SMTP_USERNAME and SMTP_PASSWORD in .env file")
-    
-    # Debug: Show what's configured (hide password)
-    print(f"📧 Email Config:")
-    print(f"   SMTP Host: {settings.SMTP_HOST}:{settings.SMTP_PORT}")
-    print(f"   Username: {settings.SMTP_USERNAME}")
-    print(f"   Password: {'*' * len(settings.SMTP_PASSWORD) if settings.SMTP_PASSWORD else 'NOT SET'}")
-    print(f"   From: {settings.SMTP_FROM_EMAIL or settings.SMTP_USERNAME}")
+        raise Exception("SMTP credentials not configured")
     
     # Prepare email content
     role_display = role.capitalize()
@@ -149,34 +142,20 @@ async def send_invitation_email(
         msg.attach(part1)
         msg.attach(part2)
         
-        # Send email via Gmail SMTP with detailed error handling
-        print(f"Connecting to {settings.SMTP_HOST}:{settings.SMTP_PORT}...")
-        
-        # Use SMTP_SSL for port 465, SMTP with STARTTLS for port 587
+        # Send email via Gmail SMTP
         if settings.SMTP_PORT == 465:
-            # SSL connection (port 465)
             server = smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=30)
-            print("Using SSL connection (port 465)")
         else:
-            # TLS connection (port 587)
             server = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=30)
-            print("Using TLS connection (port 587)")
-        
-        server.set_debuglevel(1)  # Enable debug output
         
         try:
-            # Only call starttls for non-SSL connections
             if settings.SMTP_PORT != 465:
-                print("Starting TLS...")
                 server.starttls()
             
-            print(f"Logging in as {settings.SMTP_USERNAME}...")
             server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
-            
-            print(f"Sending email to {to_email}...")
             server.send_message(msg)
             
-            print(f"✅ Invitation email sent successfully to {to_email}")
+            print(f"Invitation email sent to {to_email}")
             
             return {
                 "success": True,
@@ -186,20 +165,9 @@ async def send_invitation_email(
         finally:
             server.quit()
         
-    except smtplib.SMTPAuthenticationError as e:
-        error_msg = f"Authentication failed: {str(e)}"
-        print(f"❌ {error_msg}")
-        print("💡 Make sure you're using an App Password, not your regular Gmail password")
-        print("💡 Generate one at: https://myaccount.google.com/apppasswords")
-        raise Exception(error_msg)
-    except smtplib.SMTPException as e:
-        error_msg = f"SMTP error: {str(e)}"
-        print(f"❌ {error_msg}")
-        raise Exception(error_msg)
     except Exception as e:
         error_msg = str(e)
-        print(f"❌ Error sending invitation email: {error_msg}")
-        print(f"💡 Check your SMTP credentials in .env file")
+        print(f"Error sending invitation email: {error_msg}")
         raise Exception(f"Failed to send invitation email: {error_msg}")
 
 
