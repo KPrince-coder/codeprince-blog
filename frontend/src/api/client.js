@@ -14,16 +14,26 @@ async function apiFetch(endpoint, options = {}) {
   const url = `${API_URL}${endpoint}`;
   
   try {
-    const response = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
+    const headers = {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    };
+
+    const config = {
       ...options,
-    });
+      headers,
+    };
+
+    if (config.body && typeof config.body === 'object') {
+      config.body = JSON.stringify(config.body);
+    }
+
+    const response = await fetch(url, config);
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      const errorData = await response.json().catch(() => ({}));
+      console.error(`API Error Response (${endpoint}):`, JSON.stringify(errorData, null, 2));
+      throw new Error(errorData.detail ? JSON.stringify(errorData.detail) : `HTTP error! status: ${response.status}`);
     }
 
     return await response.json();
@@ -238,12 +248,12 @@ export const usersApi = {
         headers: {
           'Authorization': `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({
+        body: {
           email,
           role,
           full_name: fullName || null,
           username: username || null,
-        }),
+        },
       });
 
       return response;
@@ -344,38 +354,27 @@ export const usersApi = {
   },
 
   /**
-   * Get all users with their details
-   */
-  getAllUsers: async () => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select(`
-        id,
-        full_name,
-        username,
-        role,
-        created_at,
-        invitation_sent_at,
-        invited_by,
-        posts:posts(count)
-      `)
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-    return data;
-  },
-
-  /**
    * Update user role (admin only)
    */
-  updateUserRole: async (userId, newRole) => {
-    const { error } = await supabase
-      .from('profiles')
-      .update({ role: newRole })
-      .eq('id', userId);
+  updateUserRole: async (userId, role) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
+      }
 
-    if (error) throw error;
-    return { success: true };
+      return await apiFetch(`/api/users/${userId}/role`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: { role },
+      });
+    } catch (error) {
+      console.error('Update user role error:', error);
+      throw error;
+    }
   },
 };
 
