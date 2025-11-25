@@ -1,171 +1,212 @@
 # Supabase Storage Setup Guide
 
-This guide walks you through setting up storage buckets for avatars and post images.
+This guide explains how to set up storage buckets for avatar and post image uploads.
 
-## Step 1: Create Storage Buckets
+## Automatic Setup (Recommended)
 
-### Using Supabase Dashboard:
+The easiest way to set up storage is to run the migration:
 
-1. Go to your Supabase project dashboard
-2. Navigate to **Storage** in the sidebar
-3. Click **Create a new bucket**
+1. Go to Supabase Dashboard → **SQL Editor**
+2. Run the migration: `frontend/supabase/migrations/20251129000000_setup_storage.sql`
+3. Verify buckets were created in **Storage** section
 
-### Create `avatars` Bucket
+This migration automatically creates both buckets with all necessary policies.
 
-- **Name**: `avatars`
-- **Public**: ✅ Yes (public access for viewing)
-- **File size limit**: 2MB
-- **Allowed MIME types**: `image/jpeg, image/png, image/webp, image/gif`
+## Manual Setup (Alternative)
 
-### Create `post-images` Bucket
+If you prefer to set up storage manually or the migration fails, follow these steps:
 
-- **Name**: `post-images`
-- **Public**: ✅ Yes (public access for viewing)
-- **File size limit**: 5MB
-- **Allowed MIME types**: `image/jpeg, image/png, image/webp, image/gif`
+## Required Storage Buckets
 
----
+### 1. Avatars Bucket
 
-## Step 2: Set Up Storage Policies
+**Purpose:** Store user profile pictures
 
-### For `avatars` Bucket
+**Setup Steps:**
 
-**Policy 1: Public Read Access**
+1. Go to Supabase Dashboard → **Storage**
+2. Click **"New bucket"**
+3. Configure:
+   - **Name:** `avatars`
+   - **Public bucket:** ✅ Enabled (so avatars are publicly accessible)
+   - **File size limit:** 2 MB
+   - **Allowed MIME types:** `image/*`
+4. Click **"Create bucket"**
 
-```sql
-CREATE POLICY "Public Access"
-ON storage.objects FOR SELECT
-USING ( bucket_id = 'avatars' );
-```
+**Set Bucket Policies:**
 
-**Policy 2: Authenticated Upload**
+Go to **Storage** → **Policies** → **avatars** bucket, then add these policies:
 
 ```sql
+-- Policy 1: Allow authenticated users to upload their own avatar
 CREATE POLICY "Users can upload their own avatar"
 ON storage.objects FOR INSERT
+TO authenticated
 WITH CHECK (
-  bucket_id = 'avatars'
-  AND auth.uid()::text = (storage.foldername(name))[1]
+  bucket_id = 'avatars' 
+  AND (storage.foldername(name))[1] = auth.uid()::text
 );
-```
 
-**Policy 3: Users Can Update Their Own Avatar**
-
-```sql
-CREATE POLICY "Users can update own avatar"
+-- Policy 2: Allow authenticated users to update their own avatar
+CREATE POLICY "Users can update their own avatar"
 ON storage.objects FOR UPDATE
+TO authenticated
 USING (
-  bucket_id = 'avatars'
-  AND auth.uid()::text = (storage.foldername(name))[1]
+  bucket_id = 'avatars' 
+  AND (storage.foldername(name))[1] = auth.uid()::text
 );
-```
 
-**Policy 4: Users Can Delete Their Own Avatar**
-
-```sql
-CREATE POLICY "Users can delete own avatar"
-ON storage.objects FOR DELETE
-USING (
-  bucket_id = 'avatars'
-  AND auth.uid()::text = (storage.foldername(name))[1]
-);
-```
-
-### For `post-images` Bucket
-
-**Policy 1: Public Read Access**
-
-```sql
-CREATE POLICY "Public Access"
+-- Policy 3: Allow public read access to all avatars
+CREATE POLICY "Public can view avatars"
 ON storage.objects FOR SELECT
-USING ( bucket_id = 'post-images' );
-```
+TO public
+USING (bucket_id = 'avatars');
 
-**Policy 2: Authors Can Upload**
-
-```sql
-CREATE POLICY "Authors can upload post images"
-ON storage.objects FOR INSERT
-WITH CHECK (
-  bucket_id = 'post-images'
-  AND EXISTS (
-    SELECT 1 FROM profiles
-    WHERE id = auth.uid()
-    AND role IN ('author', 'editor', 'admin')
-  )
-);
-```
-
-**Policy 3: Authors Can Update Their Images**
-
-```sql
-CREATE POLICY "Authors can update post images"
-ON storage.objects FOR UPDATE
+-- Policy 4: Allow users to delete their own avatar
+CREATE POLICY "Users can delete their own avatar"
+ON storage.objects FOR DELETE
+TO authenticated
 USING (
-  bucket_id = 'post-images'
-  AND EXISTS (
-    SELECT 1 FROM profiles
-    WHERE id = auth.uid()
-    AND role IN ('author', 'editor', 'admin')
-  )
+  bucket_id = 'avatars' 
+  AND (storage.foldername(name))[1] = auth.uid()::text
 );
 ```
 
-**Policy 4: Authors Can Delete Their Images**
+### 2. Post Images Bucket
+
+**Purpose:** Store blog post featured images and inline images
+
+**Setup Steps:**
+
+1. Go to Supabase Dashboard → **Storage**
+2. Click **"New bucket"**
+3. Configure:
+   - **Name:** `post-images`
+   - **Public bucket:** ✅ Enabled
+   - **File size limit:** 5 MB
+   - **Allowed MIME types:** `image/*`
+4. Click **"Create bucket"**
+
+**Set Bucket Policies:**
 
 ```sql
+-- Policy 1: Allow authenticated users to upload post images
+CREATE POLICY "Authenticated users can upload post images"
+ON storage.objects FOR INSERT
+TO authenticated
+WITH CHECK (bucket_id = 'post-images');
+
+-- Policy 2: Allow authenticated users to update post images
+CREATE POLICY "Authenticated users can update post images"
+ON storage.objects FOR UPDATE
+TO authenticated
+USING (bucket_id = 'post-images');
+
+-- Policy 3: Allow public read access to all post images
+CREATE POLICY "Public can view post images"
+ON storage.objects FOR SELECT
+TO public
+USING (bucket_id = 'post-images');
+
+-- Policy 4: Allow authors/editors/admins to delete post images
 CREATE POLICY "Authors can delete post images"
 ON storage.objects FOR DELETE
+TO authenticated
 USING (
   bucket_id = 'post-images'
   AND EXISTS (
     SELECT 1 FROM profiles
-    WHERE id = auth.uid()
-    AND role IN ('author', 'editor', 'admin')
+    WHERE profiles.id = auth.uid()
+    AND profiles.role IN ('author', 'editor', 'admin')
   )
 );
 ```
 
----
+## Verification
 
-## Step 3: Verify Setup
+After creating the buckets, verify they work:
 
-1. Go to **Storage** → **Policies** in Supabase dashboard
-2. Ensure all policies are active
-3. Test upload by running:
+### Test Avatar Upload
 
-```javascript
-const { data, error } = await supabase.storage
-  .from("avatars")
-  .upload(`${userId}/avatar.png`, file);
-```
+1. Log in to your application
+2. Go to **Settings** → **Profile**
+3. Try uploading a profile picture
+4. Should succeed without errors
 
----
+### Test Post Image Upload
 
-## File Structure
+1. Go to **Admin** → **Posts** → **Create New Post**
+2. Try uploading a featured image
+3. Should succeed without errors
 
-### Avatars
+## Troubleshooting
+
+### Error: "Bucket not found"
+
+**Solution:**
+
+- Verify bucket name is exactly `avatars` or `post-images` (case-sensitive)
+- Check bucket was created successfully in Supabase Dashboard
+
+### Error: "Access denied" or "Unauthorized"
+
+**Solution:**
+
+- Verify storage policies were created correctly
+- Check user is authenticated
+- For avatars, ensure user is uploading to their own folder (userId/avatar.jpg)
+
+### Error: "File too large"
+
+**Solution:**
+
+- Check file size limits in bucket settings
+- Avatars: max 2MB
+- Post images: max 5MB
+
+### Images not loading
+
+**Solution:**
+
+- Verify bucket is set to **Public**
+- Check the public URL is correct
+- Clear browser cache
+
+## Optional: CDN Configuration
+
+For production, consider setting up a CDN:
+
+1. Go to **Storage** → **Settings**
+2. Configure custom domain (if needed)
+3. Enable CDN caching for better performance
+
+## Security Best Practices
+
+1. ✅ Always validate file types on upload
+2. ✅ Enforce file size limits
+3. ✅ Use user-specific folders for avatars (userId/avatar.jpg)
+4. ✅ Scan uploaded files for malware (production)
+5. ✅ Set appropriate CORS policies
+6. ✅ Monitor storage usage and set quotas
+
+## Storage Structure
 
 ```
 avatars/
-  └── {user_id}/
-      └── avatar.{ext}
-```
-
-### Post Images
-
-```
+  ├── {userId}/
+  │   └── avatar.{ext}
+  
 post-images/
-  └── {post_id}/
-      ├── featured-image.{ext}
-      └── content-image-1.{ext}
+  ├── {postId}/
+  │   ├── featured.{ext}
+  │   └── inline-{timestamp}.{ext}
 ```
 
----
+## Need Help?
 
-## Integration Notes
+If you encounter issues:
 
-- Frontend code will handle uploads via `supabase.storage` API
-- Public URLs: `https://{project}.supabase.co/storage/v1/object/public/{bucket}/{path}`
-- Storage paths saved to database: `avatar_storage_path`, `featured_image_path`
-- Fallback to external URLs: `avatar_url`, `image_url`
+1. Check Supabase Storage logs
+2. Verify policies are active
+3. Test with Supabase Storage API directly
+4. Check browser console for detailed errors

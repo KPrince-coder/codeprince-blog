@@ -95,8 +95,20 @@ export default function ProfileSettings({ user, profile }) {
 
       // Upload new avatar if selected
       if (avatarFile) {
-        const result = await storageApi.uploadAvatar(avatarFile, user.id);
-        avatarPath = result.path;
+        try {
+          const result = await storageApi.uploadAvatar(avatarFile, user.id);
+          avatarPath = result.path;
+        } catch (uploadError) {
+          console.error('Avatar upload error:', uploadError);
+          // Check if it's a bucket not found error
+          if (uploadError.message?.includes('Bucket not found')) {
+            toast.error('Avatar upload is not configured. Please contact your administrator to set up the storage bucket.');
+          } else {
+            toast.error('Failed to upload avatar. Profile will be updated without avatar change.');
+          }
+          // Continue with profile update even if avatar upload fails
+          avatarPath = profile?.avatar_storage_path; // Keep existing avatar
+        }
       }
 
       // Update profile data in Supabase
