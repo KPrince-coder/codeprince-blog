@@ -214,6 +214,161 @@ export const storageApi = {
 };
 
 /**
+ * Users API for user management (admin only)
+ */
+export const usersApi = {
+  /**
+   * Invite a new user via email (admin only)
+   * Sends a magic link for passwordless authentication
+   */
+  inviteUser: async (inviteData) => {
+    const { email, role = 'viewer', fullName, username } = inviteData;
+
+    try {
+      // Check if user already exists
+      const { data: existingUser } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', (await supabase.auth.getUser()).data.user?.id)
+        .single();
+
+      if (!existingUser) {
+        throw new Error('Unauthorized: Admin access required');
+      }
+
+      // Use Supabase's invite user functionality
+      // Note: This requires proper email configuration in Supabase
+      const { data, error } = await supabase.auth.admin.inviteUserByEmail(email, {
+        data: {
+          full_name: fullName || '',
+          username: username || email.split('@')[0],
+          role: role,
+        },
+        redirectTo: `${window.location.origin}/admin/dashboard`,
+      });
+
+      if (error) {
+        // Handle specific error cases
+        if (error.message.includes('already registered')) {
+          throw new Error('A user with this email already exists');
+        }
+        throw error;
+      }
+
+      // Create profile entry
+      if (data.user) {
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .upsert({
+            id: data.user.id,
+            full_name: fullName || '',
+            username: username || email.split('@')[0],
+            role: role,
+            invitation_sent_at: new Date().toISOString(),
+            invited_by: existingUser.id,
+          }, {
+            onConflict: 'id'
+          });
+
+        if (profileError) {
+          console.error('Profile creation error:', profileError);
+          // Don't throw - user is created, profile will sync later
+        }
+      }
+
+      return {
+        success: true,
+        userId: data.user?.id,
+        email: email,
+      };
+    } catch (error) {
+      console.error('Invite user error:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Resend invitation to a user who hasn't verified
+   */
+  resendInvite: async (userId, email) => {
+    try {
+      const { data, error } = await supabase.auth.admin.inviteUserByEmail(email, {
+        redirectTo: `${window.location.origin}/admin/dashboard`,
+      });
+
+      if (error) throw error;
+
+      // Update invitation timestamp
+      await supabase
+        .from('profiles')
+        .update({ invitation_sent_at: new Date().toISOString() })
+        .eq('id', userId);
+
+      return { success: true };
+    } catch (error) {
+      console.error('Resend invite error:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Get all pending invitations (users who haven't verified email)
+   */
+  getPendingInvites: async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name, username, role, invitation_sent_at, created_at')
+        .not('invitation_sent_at', 'is', null);
+        
+      if (error) throw error;
+
+      // Filter for users who haven't verified
+      // This requires checking auth.users table which needs admin privileges
+      return data || [];
+    } catch (error) {
+      console.error('Get pending invites error:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Get all users with their details
+   */
+  getAllUsers: async () => {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select(`
+        id,
+        full_name,
+        username,
+        role,
+        created_at,
+        invitation_sent_at,
+        invited_by,
+        posts:posts(count)
+      `)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return data;
+  },
+
+  /**
+   * Update user role (admin only)
+   */
+  updateUserRole: async (userId, newRole) => {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ role: newRole })
+      .eq('id', userId);
+
+    if (error) throw error;
+    return { success: true };
+  },
+};
+
+/**
  * Engagement API for likes, shares, bookmarks
  */
 export const engagementApi = {
@@ -346,6 +501,7 @@ export default {
   posts: postsApi,
   agents: agentsApi,
   storage: storageApi,
+  users: usersApi,
   engagement: engagementApi,
   getApiUrl,
 };

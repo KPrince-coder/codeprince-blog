@@ -6,10 +6,10 @@ import {
 } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import Spinner from '../../components/UI/Spinner';
+import { useToast } from '../../contexts/ToastContext';
 import { useAuth, usePermissions } from '../../hooks/useAuth';
 import { supabase } from '../../lib/supabase';
 import ConfirmDialog from '../../components/UI/ConfirmDialog';
-import AlertDialog from '../../components/UI/AlertDialog';
 
 export default function PostsManager() {
   const { user } = useAuth();
@@ -23,7 +23,7 @@ export default function PostsManager() {
   const [sortOrder, setSortOrder] = useState('desc');
   const [selectedPosts, setSelectedPosts] = useState([]);
   const [confirm, setConfirm] = useState({ show: false, title: '', message: '', onConfirm: null });
-  const [alert, setAlert] = useState({ show: false, title: '', message: '', type: 'info' });
+  const toast = useToast();
 
   useEffect(() => {
     fetchPosts();

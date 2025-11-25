@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Search, Users as UsersIcon, Shield, Edit2, Check } from 'lucide-react';
+import { Search, Users as UsersIcon, Shield, Edit2, Check, UserPlus } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { supabase } from '../../lib/supabase';
-import AlertDialog from '../../components/UI/AlertDialog';
+import { useToast } from '../../contexts/ToastContext';
 import Spinner from '../../components/UI/Spinner';
+import InviteUserModal from '../../components/Admin/InviteUserModal';
 
 const ROLES = ['admin', 'editor', 'author', 'viewer'];
 
@@ -24,7 +25,8 @@ export default function UsersManager() {
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [editingUserId, setEditingUserId] = useState(null);
-  const [alert, setAlert] = useState({ show: false, title: '', message: '', type: 'info' });
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
     fetchUsers();
@@ -52,12 +54,7 @@ export default function UsersManager() {
       setUsers(data || []);
     } catch (error) {
       console.error('Error fetching users:', error);
-      setAlert({
-        show: true,
-        title: 'Error',
-        message: 'Failed to load users',
-        type: 'error'
-      });
+      toast.error('Failed to load users');
     } finally {
       setLoading(false);
     }
@@ -91,23 +88,12 @@ export default function UsersManager() {
 
       if (error) throw error;
 
-      setAlert({
-        show: true,
-        title: 'Success',
-        message: 'User role updated successfully',
-        type: 'success'
-      });
-
+      toast.success('User role updated successfully');
       setEditingUserId(null);
       fetchUsers();
     } catch (error) {
       console.error('Role update error:', error);
-      setAlert({
-        show: true,
-        title: 'Error',
-        message: 'Failed to update user role',
-        type: 'error'
-      });
+      toast.error('Failed to update user role');
     }
   };
 
@@ -130,9 +116,22 @@ export default function UsersManager() {
             <h2 className="text-2xl font-bold text-gray-900">Users Manager</h2>
             <p className="text-gray-600 text-sm mt-1">Manage user roles and permissions</p>
           </div>
-          <div className="flex items-center gap-2 text-gray-600">
-            <UsersIcon className="w-5 h-5" />
-            <span className="font-medium">{users.length} Users</span>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-gray-600">
+              <UsersIcon className="w-5 h-5" />
+              <span className="font-medium">{users.length} Users</span>
+            </div>
+            <button
+              onClick={() => setShowInviteModal(true)}
+              className="
+                flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg
+                hover:bg-primary-light transition-colors font-medium shadow-sm
+                hover:shadow-md active:scale-95 transform
+              "
+            >
+              <UserPlus className="w-5 h-5" />
+              Invite User
+            </button>
           </div>
         </div>
 
@@ -251,12 +250,13 @@ export default function UsersManager() {
         </div>
       </div>
 
-      <AlertDialog
-        isOpen={alert.show}
-        onClose={() => setAlert({ ...alert, show: false })}
-        title={alert.title}
-        message={alert.message}
-        type={alert.type}
+      {/* Invite User Modal */}
+      <InviteUserModal
+        isOpen={showInviteModal}
+        onClose={() => setShowInviteModal(false)}
+        onSuccess={() => {
+          fetchUsers(); // Refresh user list
+        }}
       />
     </AdminLayout>
   );
