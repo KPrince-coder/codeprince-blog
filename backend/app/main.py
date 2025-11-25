@@ -1,8 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routers import posts, users, dashboard, analytics
-from app import agents
+from app.routers import posts, users, dashboard, analytics, agents
 
 app = FastAPI(title=settings.APP_NAME, debug=settings.DEBUG)
 
