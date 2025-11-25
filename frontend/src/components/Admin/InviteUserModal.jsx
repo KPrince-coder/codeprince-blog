@@ -90,13 +90,13 @@ export default function InviteUserModal({ isOpen, onClose, onSuccess }) {
       const result = await usersApi.inviteUser({
         email: formData.email.trim(),
         role: formData.role,
-        fullName: formData.fullName.trim(),
-        username: formData.username.trim() || formData.email.split('@')[0],
+        fullName: formData.fullName.trim() || null,
+        username: formData.username.trim() || null,
       });
 
-      toast.success(`Invitation sent to ${formData.email}`, {
-        title: 'User Invited',
-        duration: 6000,
+      toast.success(`Invitation sent to ${formData.email}. They will receive a password reset email.`, {
+        title: 'User Invited Successfully',
+        duration: 8000,
       });
 
       // Reset form
@@ -110,7 +110,7 @@ export default function InviteUserModal({ isOpen, onClose, onSuccess }) {
 
       // Call success callback
       if (onSuccess) {
-        onSuccess(result);
+        onSuccess(result.user);
       }
 
       // Close modal
@@ -119,19 +119,14 @@ export default function InviteUserModal({ isOpen, onClose, onSuccess }) {
       console.error('Invitation error:', error);
       
       // Handle specific errors
-      if (error.message.includes('already exists')) {
+      if (error.message.includes('already exists') || error.message.includes('409')) {
         toast.error('A user with this email already exists', {
           title: 'Invitation Failed',
         });
         setErrors({ email: 'User already exists' });
-      } else if (error.message.includes('Unauthorized')) {
+      } else if (error.message.includes('403') || error.message.includes('Permission')) {
         toast.error('You do not have permission to invite users', {
           title: 'Permission Denied',
-        });
-      } else if (error.message.includes('email')) {
-        toast.error('Please configure email settings in Supabase', {
-          title: 'Email Configuration Required',
-          duration: 8000,
         });
       } else {
         toast.error(error.message || 'Failed to send invitation. Please try again.', {
@@ -343,8 +338,8 @@ export default function InviteUserModal({ isOpen, onClose, onSuccess }) {
         <div className="px-6 pb-6">
           <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
             <p className="text-xs text-blue-800">
-              <strong>Note:</strong> Invited users will receive an email with a magic link to access the CMS. 
-              They can set up their profile after clicking the link.
+              <strong>Note:</strong> The user will receive an email with a password reset link. 
+              They can use it to set their password and access the system.
             </p>
           </div>
         </div>

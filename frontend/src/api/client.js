@@ -219,68 +219,34 @@ export const storageApi = {
 export const usersApi = {
   /**
    * Invite a new user via email (admin only)
-   * Sends a magic link for passwordless authentication
+   * Uses backend API with service role key
    */
   inviteUser: async (inviteData) => {
-    const { email, role = 'viewer', fullName, username } = inviteData;
+    const { email, role = 'author', fullName, username } = inviteData;
 
     try {
-      // Check if user already exists
-      const { data: existingUser } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('id', (await supabase.auth.getUser()).data.user?.id)
-        .single();
-
-      if (!existingUser) {
-        throw new Error('Unauthorized: Admin access required');
+      // Get current session token
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
       }
 
-      // Use Supabase's invite user functionality
-      // Note: This requires proper email configuration in Supabase
-      const { data, error } = await supabase.auth.admin.inviteUserByEmail(email, {
-        data: {
-          full_name: fullName || '',
-          username: username || email.split('@')[0],
-          role: role,
+      // Call backend API
+      const response = await apiFetch('/api/users/invite', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
         },
-        redirectTo: `${window.location.origin}/admin/dashboard`,
+        body: JSON.stringify({
+          email,
+          role,
+          full_name: fullName || null,
+          username: username || null,
+        }),
       });
 
-      if (error) {
-        // Handle specific error cases
-        if (error.message.includes('already registered')) {
-          throw new Error('A user with this email already exists');
-        }
-        throw error;
-      }
-
-      // Create profile entry
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .upsert({
-            id: data.user.id,
-            full_name: fullName || '',
-            username: username || email.split('@')[0],
-            role: role,
-            invitation_sent_at: new Date().toISOString(),
-            invited_by: existingUser.id,
-          }, {
-            onConflict: 'id'
-          });
-
-        if (profileError) {
-          console.error('Profile creation error:', profileError);
-          // Don't throw - user is created, profile will sync later
-        }
-      }
-
-      return {
-        success: true,
-        userId: data.user?.id,
-        email: email,
-      };
+      return response;
     } catch (error) {
       console.error('Invite user error:', error);
       throw error;
@@ -288,25 +254,70 @@ export const usersApi = {
   },
 
   /**
-   * Resend invitation to a user who hasn't verified
+   * Get all users (admin/editor only)
    */
-  resendInvite: async (userId, email) => {
+  getAllUsers: async () => {
     try {
-      const { data, error } = await supabase.auth.admin.inviteUserByEmail(email, {
-        redirectTo: `${window.location.origin}/admin/dashboard`,
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
+      }
+
+      return await apiFetch('/api/users/', {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
       });
-
-      if (error) throw error;
-
-      // Update invitation timestamp
-      await supabase
-        .from('profiles')
-        .update({ invitation_sent_at: new Date().toISOString() })
-        .eq('id', userId);
-
-      return { success: true };
     } catch (error) {
-      console.error('Resend invite error:', error);
+      console.error('Get users error:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Update user role (admin only)
+   */
+  updateUserRole: async (userId, role) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
+      }
+
+      return await apiFetch(`/api/users/${userId}/role`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ role }),
+      });
+    } catch (error) {
+      console.error('Update user role error:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Delete user (admin only)
+   */
+  deleteUser: async (userId) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
+      }
+
+      return await apiFetch(`/api/users/${userId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+    } catch (error) {
+      console.error('Delete user error:', error);
       throw error;
     }
   },

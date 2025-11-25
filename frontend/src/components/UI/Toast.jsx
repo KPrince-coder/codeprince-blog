@@ -129,7 +129,7 @@ export default function Toast({
       )}
 
       {/* CSS Animation for progress bar */}
-      <style jsx>{`
+      <style>{`
         @keyframes shrink {
           from {
             width: 100%;
