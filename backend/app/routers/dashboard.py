@@ -179,7 +179,7 @@ async def get_recent_posts(limit: int = 5, current_user=Depends(get_current_user
         result = (
             supabase.table("posts")
             .select(
-                "id, title, slug, status, created_at, views, author_id, profiles!posts_author_id_fkey(full_name)"
+                "id, title, slug, published, created_at, author_id, profiles!posts_author_id_fkey(full_name)"
             )
             .order("created_at", desc=True)
             .limit(limit)

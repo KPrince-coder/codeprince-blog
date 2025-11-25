@@ -17,7 +17,7 @@ import { useToast } from '../../contexts/ToastContext';
 export default function Dashboard() {
   const { profile } = useAuth();
   const { canManageUsers, canViewAnalytics } = usePermissions();
-  const { showToast } = useToast();
+  const toast = useToast();
   const [stats, setStats] = useState(null);
   const [recentPosts, setRecentPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +42,7 @@ export default function Dashboard() {
       setRecentPosts(postsData || []);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
-      showToast('Failed to load dashboard data', 'error');
+      toast.error('Failed to load dashboard data');
     } finally {
       setLoading(false);
     }

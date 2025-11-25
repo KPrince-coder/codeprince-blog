@@ -5,7 +5,7 @@ Provides endpoints for post CRUD operations and bulk management
 
 from fastapi import APIRouter, HTTPException, Depends, status
 from pydantic import BaseModel, Field, ConfigDict
-from app.middleware.auth import get_supabase, get_current_user
+from app.middleware.auth import get_supabase, get_current_user, get_optional_user
 from app.models.posts import BulkPublishRequest, BulkDeleteRequest
 from app.models.base import SuccessResponse
 
@@ -58,7 +58,6 @@ async def get_posts(
     author_id: str | None = None,
     limit: int = 50,
     offset: int = 0,
-    current_user=Depends(get_current_user),
 ):
     """
     Get all posts with optional filtering

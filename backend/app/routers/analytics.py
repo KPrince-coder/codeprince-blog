@@ -97,7 +97,7 @@ async def get_analytics_overview(
         # Get posts within date range
         posts_result = (
             supabase.table("posts")
-            .select("id, views, created_at")
+            .select("id, view_count, created_at")
             .gte("created_at", start_date.isoformat())
             .lte("created_at", end_date.isoformat())
             .execute()
@@ -106,7 +106,7 @@ async def get_analytics_overview(
         posts_data = posts_result.data or []
 
         # Calculate total views
-        total_views = sum(post.get("views", 0) for post in posts_data)
+        total_views = sum(post.get("view_count", 0) for post in posts_data)
 
         # Get engagement data (likes, shares, comments from post_engagement table)
         engagement_result = (
@@ -205,7 +205,7 @@ async def get_post_performance(
         # Get all published posts with engagement counts
         posts_result = (
             supabase.table("posts")
-            .select("id, title, slug, views, published_at, created_at")
+            .select("id, title, slug, view_count, created_at")
             .eq("status", "published")
             .execute()
         )
@@ -242,7 +242,7 @@ async def get_post_performance(
                     id=post_id,
                     title=post["title"],
                     slug=post["slug"],
-                    views=post.get("views", 0),
+                    views=post.get("view_count", 0),
                     likes=likes,
                     shares=shares,
                     comments=comments,
@@ -358,7 +358,7 @@ async def export_analytics(
                 writer.writerow(
                     [
                         post.title,
-                        post.views,
+                        post.view_count,
                         post.likes,
                         post.shares,
                         post.comments,
