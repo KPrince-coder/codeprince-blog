@@ -19,6 +19,14 @@ class Settings(BaseSettings):
     SUPABASE_ANON_KEY: str  # Public anon key for client operations
     SUPABASE_SERVICE_ROLE_KEY: str  # Service role key for admin operations
 
+    # Email Service (Gmail SMTP)
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 465
+    SMTP_USERNAME: str | None = None  # Your Gmail address
+    SMTP_PASSWORD: str | None = None  # Gmail App Password
+    SMTP_FROM_EMAIL: str | None = None  # Sender email (usually same as username)
+    SMTP_FROM_NAME: str = "Professional AI Blog" 
+    
     # AI Providers
     GEMINI_API_KEY: str | None = None
     GROQ_API_KEY: str | None = None

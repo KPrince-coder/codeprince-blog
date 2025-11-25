@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Depends, status
 from pydantic import BaseModel, EmailStr, Field, field_validator, ConfigDict
 from typing import Optional, List
 from app.middleware.auth import get_supabase, get_supabase_admin, get_current_user
+from app.services.email import send_invitation_email
 import secrets
 import string
 
@@ -116,16 +117,52 @@ async def invite_user(invite: UserInvite, current_user=Depends(get_current_user)
                 detail="Failed to create user account"
             )
         
-        # Send invitation email (password reset link)
+        # Send invitation email
         try:
-            link_response = admin_client.auth.admin.generate_link({
-                "type": "recovery",
-                "email": invite.email,
-            })
-            print(f"Generated invitation link for {invite.email}")
-        except Exception as link_error:
-            print(f"Error generating invitation link: {link_error}")
-            # Continue anyway - user was created
+            from app.config import settings
+            
+            # Check if SMTP is configured
+            if settings.SMTP_USERNAME and settings.SMTP_PASSWORD:
+                # Option 1: Use Resend for custom branded emails
+                link_response = admin_client.auth.admin.generate_link({
+                    "type": "recovery",
+                    "email": invite.email,
+                })
+                
+                reset_link = link_response.properties.action_link if hasattr(link_response, 'properties') else None
+                
+                if not reset_link:
+                    raise Exception("Failed to generate invitation link")
+                
+                print(f"Generated invitation link for {invite.email}")
+                
+                # Get inviter's name
+                supabase = get_supabase()
+                inviter_profile = supabase.table("profiles").select("full_name").eq("id", user_id).single().execute()
+                inviter_name = inviter_profile.data.get("full_name") if inviter_profile.data else None
+                
+                # Send custom email via Resend
+                email_result = await send_invitation_email(
+                    to_email=invite.email,
+                    reset_link=reset_link,
+                    inviter_name=inviter_name,
+                    role=invite.role
+                )
+                
+                print(f"Invitation email sent via Gmail SMTP: {email_result}")
+            else:
+                # Option 2: Use Supabase's built-in email (requires SMTP configured in Supabase)
+                print(f"SMTP not configured, using Supabase email for {invite.email}")
+                # Supabase will automatically send email when user tries to reset password
+                # Or you can trigger it manually here if needed
+                pass
+                
+        except Exception as email_error:
+            error_msg = str(email_error)
+            print(f"Error with invitation email: {error_msg}")
+            # Don't fail the invitation if email fails - user can still be invited manually
+            # Just log the error
+            print(f"Warning: User created but email may not have been sent")
         
         return {
             "success": True,
