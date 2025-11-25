@@ -127,6 +127,9 @@ async def invite_user(invite: UserInvite, current_user=Depends(get_current_user)
                 link_response = admin_client.auth.admin.generate_link({
                     "type": "recovery",
                     "email": invite.email,
+                    "options": {
+                        "redirect_to": "http://localhost:5173/accept-invite"
+                    }
                 })
                 
                 reset_link = link_response.properties.action_link if hasattr(link_response, 'properties') else None
