@@ -44,7 +44,8 @@ export default function UsersManager() {
           role,
           created_at,
           posts:posts(count)
-        `);
+        `)
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
       setUsers(data || []);
@@ -226,7 +227,7 @@ export default function UsersManager() {
                     {user.posts?.[0]?.count || 0} posts
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-600">
-                    {new Date(user.created_at).toLocaleDateString()}
+                    {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
                   </td>
                   <td className="px-6 py-4 text-right">
                     {editingUserId !== user.id && (
