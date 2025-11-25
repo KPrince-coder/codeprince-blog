@@ -22,9 +22,11 @@ def setup_cors(app: FastAPI) -> None:
     # Development origins
     dev_origins = [
         "http://localhost:5173",  # Vite default
+        "http://localhost:5174",  # Vite alternative port
         "http://localhost:3000",  # Create React App / Next.js
         "http://localhost:8080",  # Alternative frontend port
         "http://127.0.0.1:5173",  # Localhost alternative
+        "http://127.0.0.1:5174",
         "http://127.0.0.1:3000",
     ]
 

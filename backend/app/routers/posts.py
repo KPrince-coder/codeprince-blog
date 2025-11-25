@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, status
 from pydantic import BaseModel
 from typing import Optional
 from app.middleware.auth import get_supabase, get_current_user
@@ -22,14 +22,21 @@ class PostUpdate(BaseModel):
 
 @router.get("/")
 async def get_posts(published: bool = True):
-    supabase = get_supabase()
-    query = supabase.table("posts").select("*, profiles(full_name, avatar_url)")
+    try:
+        supabase = get_supabase()
+        query = supabase.table("posts").select("*, profiles(full_name, avatar_url)")
 
-    if published:
-        query = query.eq("published", True)
+        if published:
+            query = query.eq("published", True)
 
-    result = query.execute()
-    return result.data
+        result = query.execute()
+        return result.data
+    except Exception as e:
+        print(f"Error fetching posts: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to fetch posts: {str(e)}"
+        )
 
 
 @router.get("/{post_id}")
