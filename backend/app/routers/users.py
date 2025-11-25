@@ -102,11 +102,11 @@ async def invite_user(invite: UserInvite, current_user=Depends(get_current_user)
         # Generate temporary password
         temp_password = generate_temp_password()
         
-        # Create user with admin client
+        # Create user with admin client (email NOT confirmed until they accept)
         auth_response = admin_client.auth.admin.create_user({
             "email": invite.email,
             "password": temp_password,
-            "email_confirm": True,  # Auto-confirm email
+            "email_confirm": False,  # User must accept invitation
             "user_metadata": user_metadata
         })
         
@@ -116,11 +116,16 @@ async def invite_user(invite: UserInvite, current_user=Depends(get_current_user)
                 detail="Failed to create user account"
             )
         
-        # Send password reset email so user can set their own password
-        admin_client.auth.admin.generate_link({
-            "type": "recovery",
-            "email": invite.email,
-        })
+        # Send invitation email (password reset link)
+        try:
+            link_response = admin_client.auth.admin.generate_link({
+                "type": "recovery",
+                "email": invite.email,
+            })
+            print(f"Generated invitation link for {invite.email}")
+        except Exception as link_error:
+            print(f"Error generating invitation link: {link_error}")
+            # Continue anyway - user was created
         
         return {
             "success": True,
