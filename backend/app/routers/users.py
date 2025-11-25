@@ -103,11 +103,11 @@ async def invite_user(invite: UserInvite, current_user=Depends(get_current_user)
         # Generate temporary password
         temp_password = generate_temp_password()
         
-        # Create user with admin client (email NOT confirmed until they accept)
+        # Create user with admin client (email NOT confirmed until they complete setup)
         auth_response = admin_client.auth.admin.create_user({
             "email": invite.email,
             "password": temp_password,
-            "email_confirm": False,  # User must accept invitation
+            "email_confirm": False,  # User must complete invitation flow
             "user_metadata": user_metadata
         })
         
@@ -328,6 +328,9 @@ async def update_profile(
     Allows authenticated users to update their profile details.
     Used during invitation acceptance and profile editing.
     
+    When called during invitation acceptance (user has unconfirmed email),
+    this endpoint will also confirm the user's email to mark them as active.
+    
     Args:
         profile_update: Profile data to update
         current_user: Current authenticated user (from JWT)
@@ -341,6 +344,7 @@ async def update_profile(
     try:
         user_id = current_user.user.id
         supabase = get_supabase()
+        admin_client = get_supabase_admin()
         
         # Prepare update data
         updates = {
@@ -360,6 +364,21 @@ async def update_profile(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Profile not found"
             )
+        
+        # Check if user's email is unconfirmed (invitation flow)
+        # If so, confirm it now that they've completed profile setup
+        try:
+            user_data = admin_client.auth.admin.get_user_by_id(user_id)
+            if user_data.user and not user_data.user.email_confirmed_at:
+                # Confirm the user's email to mark them as active
+                admin_client.auth.admin.update_user_by_id(
+                    user_id,
+                    {"email_confirm": True}
+                )
+                print(f"User {user_id} email confirmed after profile completion")
+        except Exception as confirm_error:
+            # Don't fail the profile update if confirmation fails
+            print(f"Warning: Could not confirm email for user {user_id}: {confirm_error}")
         
         return {
             "success": True,

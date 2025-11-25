@@ -47,7 +47,7 @@ export default function AcceptInvite() {
   const [username, setUsername] = useState('');
   
   const navigate = useNavigate();
-  const toast = useToast();
+  const { showToast } = useToast();
   const passwordStrength = usePasswordStrength(password);
 
   /**
@@ -62,10 +62,10 @@ export default function AcceptInvite() {
    */
   const checkSession = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       
-      if (!session) {
-        setError('Invalid or expired invitation link. Please contact your administrator.');
+      if (sessionError || !session) {
+        setError('expired');
         return;
       }
       
@@ -73,11 +73,17 @@ export default function AcceptInvite() {
       setUserEmail(session.user.email);
       
       // Get user role and existing profile data from backend
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('role, full_name, username')
         .eq('id', session.user.id)
         .single();
+      
+      if (profileError) {
+        console.error('Profile fetch error:', profileError);
+        setError('expired');
+        return;
+      }
       
       if (profile) {
         setUserRole(profile.role);
@@ -86,7 +92,7 @@ export default function AcceptInvite() {
       }
     } catch (err) {
       console.error('Session check error:', err);
-      setError('Failed to load invitation details');
+      setError('expired');
     }
   };
 
@@ -120,7 +126,7 @@ export default function AcceptInvite() {
 
       if (updateError) throw updateError;
 
-      toast.success('Password set successfully!');
+      showToast('Password set successfully!', 'success');
       setStep(STEPS.PROFILE);
     } catch (err) {
       console.error('Password update error:', err);
@@ -159,7 +165,11 @@ export default function AcceptInvite() {
         username: username.trim() || null
       });
 
-      toast.success('Profile completed successfully!');
+      // The user will be marked as active (email_confirmed) when they successfully
+      // complete the profile setup and can access the dashboard
+      // Supabase automatically confirms email when password is set via recovery link
+      
+      showToast('Profile completed successfully!', 'success');
       setStep(STEPS.SUCCESS);
       
       // Redirect to dashboard after 2 seconds
@@ -207,11 +217,57 @@ export default function AcceptInvite() {
   /**
    * Render error message
    */
-  const renderError = () => error && (
+  const renderError = () => error && error !== 'expired' && (
     <div className="bg-red-50 text-red-600 p-3 rounded-md mb-4 text-sm border border-red-100">
       {error}
     </div>
   );
+
+  /**
+   * Render expired link message
+   */
+  if (error === 'expired') {
+    return (
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-gradient-to-br from-primary/10 via-white to-accent/10">
+        <div className="absolute inset-0 bg-white/60 backdrop-blur-md"></div>
+        
+        <div className="relative min-h-full flex items-center justify-center p-4">
+          <div className="relative bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md border border-gray-200 animate-fadeIn">
+            <div className="text-center">
+              <div className="flex justify-center mb-6">
+                <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center">
+                  <svg className="w-12 h-12 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                </div>
+              </div>
+              
+              <h2 className="text-3xl font-serif font-bold text-gray-900 mb-2">
+                Invitation Link Expired
+              </h2>
+              <p className="text-gray-600 mb-6">
+                This invitation link is no longer valid or has already been used.
+              </p>
+
+              <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200 mb-6">
+                <p className="text-sm text-yellow-800">
+                  <strong>Need a new invitation?</strong><br />
+                  Please contact your administrator to request a new invitation link.
+                </p>
+              </div>
+
+              <button
+                onClick={() => navigate('/login')}
+                className="w-full bg-primary text-white py-3 rounded-lg hover:bg-primary-light transition-all font-medium shadow-lg hover:shadow-xl"
+              >
+                Go to Login
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-gradient-to-br from-primary/10 via-white to-accent/10">
