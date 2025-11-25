@@ -10,6 +10,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useAuth, usePermissions } from '../../hooks/useAuth';
 import { postsApi } from '../../api/client';
 import ConfirmDialog from '../../components/UI/ConfirmDialog';
+import AlertDialog from '../../components/UI/AlertDialog';
 
 /**
  * PostsManager component - Manage all blog posts with bulk operations
