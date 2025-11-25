@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Search, Users as UsersIcon, Shield, Edit2, Check, UserPlus, MoreVertical, Trash2, XCircle, Mail } from 'lucide-react';
+import { Search, Users as UsersIcon, Shield, Edit2, UserPlus, MoreVertical, Trash2, XCircle, Mail, Clock, CheckCircle } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { usersApi } from '../../api/client';
 import { useToast } from '../../contexts/ToastContext';
@@ -30,6 +30,7 @@ export default function UsersManager() {
   const [editingUserId, setEditingUserId] = useState(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
+  const [dropdownPosition, setDropdownPosition] = useState('bottom');
   const [confirmDialog, setConfirmDialog] = useState({
     isOpen: false,
     title: '',
@@ -40,6 +41,7 @@ export default function UsersManager() {
   });
   
   const dropdownRef = useRef(null);
+  const buttonRef = useRef(null);
   const toast = useToast();
 
   useEffect(() => {
@@ -225,22 +227,36 @@ export default function UsersManager() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {filteredUsers.map((user) => {
-                  const isPending = !user.username && user.invitation_sent_at;
+                {filteredUsers.map((user, index) => {
+                  const isPending = user.email_confirmed === false;
+                  const isLastRow = index === filteredUsers.length - 1; // Last row only
                   
                   return (
                     <tr key={user.id} className="hover:bg-gray-50 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 font-bold text-lg">
+                          <div className={`relative flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg ${isPending ? 'bg-amber-100 text-amber-700' : 'bg-primary/10 text-primary'}`}>
                             {user.avatar_url ? (
                               <img src={user.avatar_url} alt="" className="w-full h-full rounded-full object-cover" />
                             ) : (
                               (user.full_name?.[0] || user.email?.[0] || '?').toUpperCase()
                             )}
+                            {isPending && (
+                              <div className="absolute -top-1 -right-1 w-4 h-4 bg-amber-500 rounded-full flex items-center justify-center">
+                                <Clock className="w-2.5 h-2.5 text-white" />
+                              </div>
+                            )}
                           </div>
                           <div>
-                            <p className="font-medium text-gray-900">{user.full_name || 'Unknown'}</p>
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium text-gray-900">{user.full_name || 'Unknown'}</p>
+                              {isPending && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                  <Clock className="w-3 h-3" />
+                                  Pending
+                                </span>
+                              )}
+                            </div>
                             <div className="flex items-center gap-1 text-sm text-gray-500">
                               <Mail className="w-3 h-3" />
                               <span>{user.email}</span>
@@ -278,40 +294,49 @@ export default function UsersManager() {
                         )}
                       </td>
                       <td className="px-6 py-4">
-                        {isPending ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 border border-yellow-200">
-                            Pending Invite
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
-                            Active
-                          </span>
-                        )}
-                        <div className="text-xs text-gray-500 mt-1">
-                          {user.posts?.[0]?.count || 0} posts
+                        <div className="space-y-1">
+                          {isPending ? (
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200">
+                              <Clock className="w-3.5 h-3.5 text-amber-600" />
+                              <span className="text-xs font-medium text-amber-700">Invitation Sent</span>
+                            </div>
+                          ) : (
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-50 border border-green-200">
+                              <CheckCircle className="w-3.5 h-3.5 text-green-600" />
+                              <span className="text-xs font-medium text-green-700">Active</span>
+                            </div>
+                          )}
+                          <div className="text-xs text-gray-500">
+                            {user.posts?.[0]?.count || 0} posts
+                          </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-600">
                         {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
                       </td>
-                      <td className="px-6 py-4 text-right relative">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveDropdown(activeDropdown === user.id ? null : user.id);
-                          }}
-                          className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors"
-                        >
-                          <MoreVertical className="w-5 h-5" />
-                        </button>
-
-                        {/* Dropdown Menu */}
-                        {activeDropdown === user.id && (
-                          <div 
-                            ref={dropdownRef}
-                            className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 z-10 py-1 animate-fadeIn"
-                            style={{ top: '100%', right: '1.5rem' }}
+                      <td className="px-6 py-4 text-right">
+                        <div className="relative inline-block">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveDropdown(activeDropdown === user.id ? null : user.id);
+                            }}
+                            className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors"
                           >
+                            <MoreVertical className="w-5 h-5" />
+                          </button>
+
+                          {/* Dropdown Menu - Positioned upward for last row */}
+                          {activeDropdown === user.id && (
+                            <div 
+                              ref={dropdownRef}
+                              className="absolute right-0 w-48 bg-white rounded-lg shadow-xl border border-gray-200 z-50 py-1 animate-fadeIn"
+                              style={
+                                isLastRow
+                                  ? { bottom: 'calc(100% + 0.25rem)' }
+                                  : { top: 'calc(100% + 0.25rem)' }
+                              }
+                            >
                             <button
                               onClick={() => {
                                 setEditingUserId(user.id);
@@ -343,6 +368,7 @@ export default function UsersManager() {
                             </button>
                           </div>
                         )}
+                        </div>
                       </td>
                     </tr>
                   );
