@@ -83,9 +83,13 @@ export default function Editor() {
       {/* Editor Header */}
       <header className="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center sticky top-0 z-10 shadow-sm">
         <div className="flex items-center gap-4">
-          <Link to="/" className="text-gray-500 hover:text-gray-700 transition-colors">
+          <button 
+            onClick={() => navigate(-1)} 
+            className="text-gray-500 hover:text-gray-700 transition-colors"
+            title="Go back"
+          >
             <ArrowLeft className="w-5 h-5" />
-          </Link>
+          </button>
           <h1 className="font-serif font-bold text-xl text-gray-800">New Post</h1>
           <span className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full font-medium">Draft</span>
           {(title || content) && (
