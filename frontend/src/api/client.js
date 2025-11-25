@@ -333,11 +333,39 @@ export const usersApi = {
   },
 
   /**
+   * Update user profile
+   * @param {Object} profileData - Profile data to update
+   * @param {string} profileData.full_name - User's full name
+   * @param {string} [profileData.username] - Optional username
+   * @returns {Promise<Object>} Updated profile data
+   */
+  updateProfile: async (profileData) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('Authentication required');
+      }
+
+      return await apiFetch('/api/users/profile', {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify(profileData),
+      });
+    } catch (error) {
+      console.error('Update profile error:', error);
+      throw error;
+    }
+  },
+
+  /**
    * Get all pending invitations (users who haven't verified email)
    */
   getPendingInvites: async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error} = await supabase
         .from('profiles')
         .select('id, full_name, username, role, invitation_sent_at, created_at')
         .not('invitation_sent_at', 'is', null);

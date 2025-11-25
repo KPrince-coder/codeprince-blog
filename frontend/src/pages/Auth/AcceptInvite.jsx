@@ -1,99 +1,150 @@
+/**
+ * Accept Invitation Page
+ * 
+ * Multi-step onboarding flow for invited users:
+ * 1. Set password with strength validation
+ * 2. Complete profile information
+ * 3. Success confirmation and redirect
+ * 
+ * Uses Supabase for authentication and backend API for profile updates.
+ */
+
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, User, Mail, CheckCircle } from 'lucide-react';
+import { Eye, EyeOff, User, CheckCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { usersApi } from '../../api/client';
 import { useToast } from '../../contexts/ToastContext';
+import PasswordStrength, { usePasswordStrength } from '../../components/UI/PasswordStrength';
+
+/**
+ * Onboarding steps enum
+ */
+const STEPS = {
+  PASSWORD: 1,
+  PROFILE: 2,
+  SUCCESS: 3
+};
 
 export default function AcceptInvite() {
-  const [step, setStep] = useState(1); // 1: Set Password, 2: Complete Profile, 3: Success
+  // Step management
+  const [step, setStep] = useState(STEPS.PASSWORD);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  
+  // User information
   const [userEmail, setUserEmail] = useState('');
   const [userRole, setUserRole] = useState('');
   
-  // Step 1: Password
+  // Step 1: Password fields
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
-  // Step 2: Profile
+  // Step 2: Profile fields
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   
   const navigate = useNavigate();
   const toast = useToast();
+  const passwordStrength = usePasswordStrength(password);
 
+  /**
+   * Check if user has a valid session from the invitation link
+   */
   useEffect(() => {
     checkSession();
   }, []);
 
+  /**
+   * Validate session and load user information
+   */
   const checkSession = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    if (!session) {
-      setError('Invalid or expired invitation link. Please contact your administrator.');
-      return;
-    }
-    
-    // Get user info
-    setUserEmail(session.user.email);
-    
-    // Get user role from profile
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role, full_name, username')
-      .eq('id', session.user.id)
-      .single();
-    
-    if (profile) {
-      setUserRole(profile.role);
-      setFullName(profile.full_name || '');
-      setUsername(profile.username || '');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        setError('Invalid or expired invitation link. Please contact your administrator.');
+        return;
+      }
+      
+      // Get user info
+      setUserEmail(session.user.email);
+      
+      // Get user role and existing profile data from backend
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role, full_name, username')
+        .eq('id', session.user.id)
+        .single();
+      
+      if (profile) {
+        setUserRole(profile.role);
+        setFullName(profile.full_name || '');
+        setUsername(profile.username || '');
+      }
+    } catch (err) {
+      console.error('Session check error:', err);
+      setError('Failed to load invitation details');
     }
   };
 
+  /**
+   * Handle password submission (Step 1)
+   * Updates user password via Supabase Auth
+   */
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     setError(null);
 
+    // Validate passwords match
     if (password !== confirmPassword) {
       setError('Passwords do not match');
       return;
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    // Validate password strength
+    if (!passwordStrength.isStrong) {
+      setError('Please create a stronger password that meets all requirements');
       return;
     }
 
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.updateUser({
+      // Update password via Supabase Auth
+      const { error: updateError } = await supabase.auth.updateUser({
         password: password
       });
 
-      if (error) throw error;
+      if (updateError) throw updateError;
 
       toast.success('Password set successfully!');
-      setStep(2);
+      setStep(STEPS.PROFILE);
     } catch (err) {
-      setError(err.message);
+      console.error('Password update error:', err);
+      setError(err.message || 'Failed to set password');
     } finally {
       setLoading(false);
     }
   };
 
+  /**
+   * Handle profile submission (Step 2)
+   * Updates user profile via backend API
+   */
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
     setError(null);
 
+    // Validate full name
     if (!fullName.trim()) {
       setError('Full name is required');
       return;
     }
 
+    // Validate username if provided
     if (username && username.length < 3) {
       setError('Username must be at least 3 characters');
       return;
@@ -102,34 +153,65 @@ export default function AcceptInvite() {
     setLoading(true);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      const updates = {
+      // Update profile via backend API
+      await usersApi.updateProfile({
         full_name: fullName.trim(),
-        username: username.trim() || null,
-        updated_at: new Date().toISOString(),
-      };
-
-      const { error } = await supabase
-        .from('profiles')
-        .update(updates)
-        .eq('id', user.id);
-
-      if (error) throw error;
+        username: username.trim() || null
+      });
 
       toast.success('Profile completed successfully!');
-      setStep(3);
+      setStep(STEPS.SUCCESS);
       
       // Redirect to dashboard after 2 seconds
       setTimeout(() => {
         navigate('/admin/dashboard');
       }, 2000);
     } catch (err) {
-      setError(err.message);
+      console.error('Profile update error:', err);
+      
+      // Handle specific errors
+      if (err.message.includes('409') || err.message.includes('already taken')) {
+        setError('Username is already taken. Please choose another.');
+      } else {
+        setError(err.message || 'Failed to update profile');
+      }
     } finally {
       setLoading(false);
     }
   };
+
+  /**
+   * Render progress indicator
+   */
+  const renderProgressSteps = () => (
+    <div className="flex items-center justify-center mb-8">
+      <div className="flex items-center space-x-4">
+        {[1, 2, 3].map((stepNum, index) => (
+          <div key={stepNum} className="flex items-center">
+            <div className={`flex items-center justify-center w-10 h-10 rounded-full font-semibold transition-colors ${
+              step >= stepNum ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'
+            }`}>
+              {stepNum}
+            </div>
+            {index < 2 && (
+              <div className={`w-16 h-1 transition-colors ${
+                step > stepNum ? 'bg-primary' : 'bg-gray-200'
+              }`}></div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  /**
+   * Render error message
+   */
+  const renderError = () => error && (
+    <div className="bg-red-50 text-red-600 p-3 rounded-md mb-4 text-sm border border-red-100">
+      {error}
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-gradient-to-br from-primary/10 via-white to-accent/10">
@@ -138,25 +220,10 @@ export default function AcceptInvite() {
       <div className="relative min-h-full flex items-center justify-center p-4">
         <div className="relative bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md border border-gray-200 animate-fadeIn my-8">
           
-          {/* Progress Steps */}
-          <div className="flex items-center justify-center mb-8">
-            <div className="flex items-center space-x-4">
-              <div className={`flex items-center justify-center w-10 h-10 rounded-full ${step >= 1 ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'}`}>
-                1
-              </div>
-              <div className={`w-16 h-1 ${step >= 2 ? 'bg-primary' : 'bg-gray-200'}`}></div>
-              <div className={`flex items-center justify-center w-10 h-10 rounded-full ${step >= 2 ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'}`}>
-                2
-              </div>
-              <div className={`w-16 h-1 ${step >= 3 ? 'bg-primary' : 'bg-gray-200'}`}></div>
-              <div className={`flex items-center justify-center w-10 h-10 rounded-full ${step >= 3 ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'}`}>
-                3
-              </div>
-            </div>
-          </div>
+          {renderProgressSteps()}
 
           {/* Step 1: Set Password */}
-          {step === 1 && (
+          {step === STEPS.PASSWORD && (
             <>
               <h2 className="text-3xl font-serif font-bold text-primary mb-2 text-center">
                 Welcome! 🎉
@@ -165,11 +232,7 @@ export default function AcceptInvite() {
                 Set your password to get started
               </p>
 
-              {error && (
-                <div className="bg-red-50 text-red-600 p-3 rounded-md mb-4 text-sm border border-red-100">
-                  {error}
-                </div>
-              )}
+              {renderError()}
 
               <div className="bg-blue-50 p-3 rounded-md mb-6 text-sm border border-blue-100">
                 <p className="text-blue-800">
@@ -200,7 +263,6 @@ export default function AcceptInvite() {
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">Minimum 6 characters</p>
                 </div>
 
                 <div>
@@ -226,9 +288,12 @@ export default function AcceptInvite() {
                   </div>
                 </div>
 
+                {/* Password Strength Indicator */}
+                <PasswordStrength password={password} />
+
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !passwordStrength.isStrong}
                   className="w-full bg-primary text-white py-3 rounded-lg hover:bg-primary-light transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl"
                 >
                   {loading ? 'Setting Password...' : 'Continue'}
@@ -238,7 +303,7 @@ export default function AcceptInvite() {
           )}
 
           {/* Step 2: Complete Profile */}
-          {step === 2 && (
+          {step === STEPS.PROFILE && (
             <>
               <h2 className="text-3xl font-serif font-bold text-primary mb-2 text-center">
                 Complete Your Profile
@@ -247,11 +312,7 @@ export default function AcceptInvite() {
                 Tell us a bit about yourself
               </p>
 
-              {error && (
-                <div className="bg-red-50 text-red-600 p-3 rounded-md mb-4 text-sm border border-red-100">
-                  {error}
-                </div>
-              )}
+              {renderError()}
 
               <form onSubmit={handleProfileSubmit} className="space-y-4">
                 <div>
@@ -300,7 +361,7 @@ export default function AcceptInvite() {
           )}
 
           {/* Step 3: Success */}
-          {step === 3 && (
+          {step === STEPS.SUCCESS && (
             <div className="text-center">
               <div className="flex justify-center mb-6">
                 <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center">

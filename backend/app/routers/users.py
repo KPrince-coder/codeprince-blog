@@ -309,6 +309,83 @@ async def update_user_role(
         )
 
 
+class ProfileUpdate(BaseModel):
+    """Profile update request model"""
+    model_config = ConfigDict(str_strip_whitespace=True)
+    
+    full_name: str = Field(min_length=1, max_length=100)
+    username: Optional[str] = Field(None, min_length=3, max_length=20, pattern="^[a-zA-Z0-9_]+$")
+
+
+@router.patch("/profile", response_model=dict)
+async def update_profile(
+    profile_update: ProfileUpdate,
+    current_user=Depends(get_current_user)
+):
+    """
+    Update user profile information
+    
+    Allows authenticated users to update their profile details.
+    Used during invitation acceptance and profile editing.
+    
+    Args:
+        profile_update: Profile data to update
+        current_user: Current authenticated user (from JWT)
+    
+    Returns:
+        dict: Success message and updated profile data
+        
+    Raises:
+        HTTPException: If update fails or username is taken
+    """
+    try:
+        user_id = current_user.user.id
+        supabase = get_supabase()
+        
+        # Prepare update data
+        updates = {
+            "full_name": profile_update.full_name,
+            "updated_at": "now()"
+        }
+        
+        # Only update username if provided
+        if profile_update.username:
+            updates["username"] = profile_update.username
+        
+        # Update profile
+        result = supabase.table("profiles").update(updates).eq("id", user_id).execute()
+        
+        if not result.data:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Profile not found"
+            )
+        
+        return {
+            "success": True,
+            "message": "Profile updated successfully",
+            "profile": result.data[0]
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        error_msg = str(e)
+        print(f"Error updating profile: {error_msg}")
+        
+        # Handle unique constraint violation (duplicate username)
+        if "unique" in error_msg.lower() or "duplicate" in error_msg.lower():
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Username already taken"
+            )
+        
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to update profile: {error_msg}"
+        )
+
+
 @router.delete("/{user_id}", response_model=dict)
 async def delete_user(user_id: str, current_user=Depends(get_current_user)):
     """
