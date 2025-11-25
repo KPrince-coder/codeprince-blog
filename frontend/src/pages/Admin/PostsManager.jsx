@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { 
-  Search, Filter, Plus, Edit, Trash2, Eye, CheckSquare, Square,
-  Clock, Check, X
+  Search, Plus, Edit, Trash2, Eye, CheckSquare, Square,
+  Clock, Check
 } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import Spinner from '../../components/UI/Spinner';
@@ -29,6 +29,7 @@ export default function PostsManager() {
   const [sortOrder, setSortOrder] = useState('desc');
   const [selectedPosts, setSelectedPosts] = useState([]);
   const [confirm, setConfirm] = useState({ show: false, title: '', message: '', onConfirm: null });
+  const [alert, setAlert] = useState({ show: false, title: '', message: '', type: 'info' });
 
   useEffect(() => {
     fetchPosts();
@@ -102,6 +103,50 @@ export default function PostsManager() {
         ? []
         : filteredPosts.map(p => p.id)
     );
+  };
+
+  /**
+   * Handle bulk publish/unpublish of selected posts
+   */
+  const handleBulkPublish = (publish) => {
+    const action = publish ? 'publish' : 'unpublish';
+    setConfirm({
+      show: true,
+      title: `${publish ? 'Publish' : 'Unpublish'} Posts`,
+      message: `Are you sure you want to ${action} ${selectedPosts.length} post(s)?`,
+      onConfirm: async () => {
+        try {
+          await postsApi.bulkPublish(selectedPosts, publish);
+          showToast(`${selectedPosts.length} post(s) ${action}ed successfully`, 'success');
+          setSelectedPosts([]);
+          await fetchPosts();
+        } catch (error) {
+          console.error(`Error ${action}ing posts:`, error);
+          showToast(`Failed to ${action} posts`, 'error');
+        }
+      }
+    });
+  };
+
+  /**
+   * Handle single post delete
+   */
+  const handleDeletePost = (postId, postTitle) => {
+    setConfirm({
+      show: true,
+      title: 'Delete Post',
+      message: `Are you sure you want to delete "${postTitle}"? This cannot be undone.`,
+      onConfirm: async () => {
+        try {
+          await postsApi.delete(postId);
+          showToast('Post deleted successfully', 'success');
+          await fetchPosts();
+        } catch (error) {
+          console.error('Error deleting post:', error);
+          showToast('Failed to delete post', 'error');
+        }
+      }
+    });
   };
 
   /**
@@ -221,9 +266,15 @@ export default function PostsManager() {
           )}
         </div>
 
-        {/* Posts Table */}
-        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-          <table className="w-full">
+        {/* Loading State */}
+        {loading ? (
+          <div className="flex justify-center items-center py-12">
+            <Spinner size="lg" />
+          </div>
+        ) : (
+          /* Posts Table */
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <table className="w-full">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
                 <th className="px-6 py-3 text-left">
@@ -323,12 +374,13 @@ export default function PostsManager() {
             </tbody>
           </table>
 
-          {filteredPosts.length === 0 && (
+          {filteredPosts.length === 0 && !loading && (
             <div className="text-center py-12 text-gray-500">
               <p>No posts found</p>
             </div>
           )}
-        </div>
+          </div>
+        )}
       </div>
 
       <ConfirmDialog
