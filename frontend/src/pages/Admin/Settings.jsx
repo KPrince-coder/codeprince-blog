@@ -349,21 +349,22 @@ export default function Settings() {
           <p className="text-gray-600 text-sm mt-1">Manage your account settings and preferences</p>
         </div>
 
-        {/* Tabs */}
-        <div className="border-b border-gray-200">
-          <nav className="-mb-px flex space-x-8">
+        {/* Tabs - Responsive */}
+        <div className="border-b border-gray-200 overflow-x-auto">
+          <nav className="-mb-px flex space-x-4 sm:space-x-8 min-w-max sm:min-w-0">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                className={`flex items-center gap-2 py-4 px-2 sm:px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
                   activeTab === tab.id
                     ? 'border-primary text-primary'
                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                 }`}
               >
                 <tab.icon className="w-5 h-5" />
-                {tab.name}
+                <span className="hidden sm:inline">{tab.name}</span>
+                <span className="sm:hidden">{tab.name}</span>
               </button>
             ))}
           </nav>
@@ -371,14 +372,14 @@ export default function Settings() {
 
         {/* Profile Tab */}
         {activeTab === 'profile' && (
-          <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
             <form onSubmit={handleProfileSubmit} className="space-y-6">
               {/* Avatar Upload */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Profile Picture
                 </label>
-                <div className="flex items-center gap-6">
+                <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
                   <div className="relative">
                     {avatarPreview ? (
                       <img
@@ -401,7 +402,7 @@ export default function Settings() {
                       />
                     </label>
                   </div>
-                  <div className="text-sm text-gray-600">
+                  <div className="text-sm text-gray-600 text-center sm:text-left">
                     <p>JPG, PNG or WebP</p>
                     <p>Max size: 2MB</p>
                   </div>
@@ -481,7 +482,7 @@ export default function Settings() {
 
         {/* Account Tab */}
         {activeTab === 'account' && (
-          <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-6">
+          <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 space-y-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Email
@@ -526,7 +527,7 @@ export default function Settings() {
         {activeTab === 'security' && (
           <div className="space-y-6">
             {/* Password Change */}
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
               <div className="border-b border-gray-200 pb-4 mb-6">
                 <div className="flex items-center gap-2 mb-2">
                   <Lock className="w-5 h-5 text-primary" />
@@ -629,7 +630,7 @@ export default function Settings() {
             </div>
 
             {/* Email Change */}
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
               <div className="border-b border-gray-200 pb-4 mb-6">
                 <div className="flex items-center gap-2 mb-2">
                   <Mail className="w-5 h-5 text-primary" />
@@ -696,13 +697,74 @@ export default function Settings() {
                 </div>
               </form>
             </div>
+
+            {/* Danger Zone */}
+            <div className="bg-red-50 rounded-lg border-2 border-red-200 p-4 sm:p-6">
+              <div className="border-b border-red-200 pb-4 mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <AlertTriangle className="w-5 h-5 text-red-600" />
+                  <h3 className="text-lg font-semibold text-red-900">Danger Zone</h3>
+                </div>
+                <p className="text-sm text-red-700">Irreversible and destructive actions</p>
+              </div>
+
+              <div className="space-y-4">
+                {/* Account Deletion */}
+                <div className="bg-white rounded-lg border border-red-300 p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="flex-1">
+                      <h4 className="text-sm font-semibold text-gray-900 mb-1">Delete Account</h4>
+                      <p className="text-xs text-gray-600">
+                        Permanently delete your account and all associated data. This action cannot be undone.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmDialog({
+                          show: true,
+                          title: 'Delete Account',
+                          message: 'Are you sure you want to delete your account? This action cannot be undone and you will lose all your data including posts and comments.',
+                          onConfirm: async () => {
+                            toast.warning('Account deletion is not yet implemented. Please contact support.');
+                          },
+                        });
+                      }}
+                      className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium whitespace-nowrap flex items-center gap-2 justify-center sm:justify-start"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Delete Account
+                    </button>
+                  </div>
+                </div>
+
+                {/* Data Export (Coming Soon) */}
+                <div className="bg-white rounded-lg border border-gray-300 p-4 opacity-60">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="flex-1">
+                      <h4 className="text-sm font-semibold text-gray-900 mb-1">Export Data</h4>
+                      <p className="text-xs text-gray-600">
+                        Download a copy of all your data in JSON format.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled
+                      className="px-4 py-2 bg-gray-300 text-gray-600 rounded-lg text-sm font-medium whitespace-nowrap cursor-not-allowed"
+                    >
+                      Coming Soon
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
         {/* System Tab (Admin Only) */}
         {activeTab === 'system' && (
           <RoleGate role="admin">
-            <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-6">
+            <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 space-y-6">
               <div className="border-b border-gray-200 pb-4">
                 <div className="flex items-center gap-2 mb-2">
                   <Shield className="w-5 h-5 text-primary" />
