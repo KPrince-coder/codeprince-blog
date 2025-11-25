@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { 
   User, Mail, Globe, Calendar, Camera, Settings as SettingsIcon, 
-  Key, Shield, Lock, Eye, EyeOff, AlertTriangle, Trash2
+  Key, Shield, Lock, Eye, EyeOff, AlertTriangle, Trash2, Download
 } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { useAuth } from '../../hooks/useAuth';
@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { storageApi } from '../../api/client';
 import { RoleGate } from '../../components/Auth/ProtectedRoute';
 import { useToast } from '../../contexts/ToastContext';
+import { format } from 'date-fns';
 import Spinner from '../../components/UI/Spinner';
 import PasswordStrength from '../../components/UI/PasswordStrength';
 import ConfirmDialog from '../../components/UI/ConfirmDialog';
@@ -738,22 +739,141 @@ export default function Settings() {
                   </div>
                 </div>
 
-                {/* Data Export (Coming Soon) */}
-                <div className="bg-white rounded-lg border border-gray-300 p-4 opacity-60">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div className="flex-1">
-                      <h4 className="text-sm font-semibold text-gray-900 mb-1">Export Data</h4>
+                {/* Data Export */}
+                <div className="bg-white rounded-lg border border-gray-300 p-4">
+                  <div className="flex flex-col gap-4">
+                    <div>
+                      <h4 className="text-sm font-semibold text-gray-900 mb-1">Export All Your Data</h4>
                       <p className="text-xs text-gray-600">
-                        Download a copy of all your data in JSON format.
+                        Download a complete copy of all your data including profile, posts, and comments.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      disabled
-                      className="px-4 py-2 bg-gray-300 text-gray-600 rounded-lg text-sm font-medium whitespace-nowrap cursor-not-allowed"
-                    >
-                      Coming Soon
-                    </button>
+                    
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      {/* JSON Export */}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            toast.info('Preparing JSON export...', { duration: 3000 });
+
+                            const [profileRes, postsRes, commentsRes] = await Promise.all([
+                              supabase.from('profiles').select('*').eq('id', user.id).single(),
+                              supabase.from('posts').select('*').eq('author_id', user.id),
+                              supabase.from('comments').select('*').eq('user_id', user.id)
+                            ]);
+
+                            const exportData = {
+                              export_date: new Date().toISOString(),
+                              user_id: user.id,
+                              email: user.email,
+                              profile: profileRes.data,
+                              posts: postsRes.data || [],
+                              comments: commentsRes.data || [],
+                              statistics: {
+                                total_posts: postsRes.data?.length || 0,
+                                total_comments: commentsRes.data?.length || 0,
+                              }
+                            };
+
+                            const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+                              type: 'application/json'
+                            });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `user-data-${format(new Date(), 'yyyy-MM-dd')}.json`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+
+                            toast.success('JSON export complete!');
+                          } catch (error) {
+                            console.error('Export error:', error);
+                            toast.error('Failed to export data');
+                          }
+                        }}
+                        className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2 justify-center"
+                      >
+                        <Download className="w-4 h-4" />
+                        Export as JSON
+                      </button>
+
+                      {/* CSV Export */}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            toast.info('Preparing CSV export...', { duration: 3000 });
+
+                            const [profileRes, postsRes, commentsRes] = await Promise.all([
+                              supabase.from('profiles').select('*').eq('id', user.id).single(),
+                              supabase.from('posts').select('*').eq('author_id', user.id),
+                              supabase.from('comments').select('*').eq('user_id', user.id)
+                            ]);
+
+                            // Helper to convert to CSV
+                            const toCSV = (data, headers) => {
+                              if (!data || data.length === 0) return headers.join(',') + '\n';
+                              const rows = data.map(row => 
+                                headers.map(h => {
+                                  const val = row[h];
+                                  if (val === null || val === undefined) return '';
+                                  const str = String(val).replace(/"/g, '""');
+                                  return str.includes(',') || str.includes('"') || str.includes('\n') 
+                                    ? `"${str}"` : str;
+                                }).join(',')
+                              );
+                              return headers.join(',') + '\n' + rows.join('\n');
+                            };
+
+                            // Create CSV content
+                            const profileCSV = toCSV(
+                              [profileRes.data],
+                              ['id', 'email', 'full_name', 'username', 'bio', 'website', 'role', 'created_at']
+                            );
+
+                            const postsCSV = toCSV(
+                              postsRes.data || [],
+                              ['id', 'title', 'slug', 'content', 'published', 'view_count', 'created_at', 'updated_at']
+                            );
+
+                            const commentsCSV = toCSV(
+                              commentsRes.data || [],
+                              ['id', 'post_id', 'content', 'created_at']
+                            );
+
+                            // Create a simple text file with all CSVs
+                            const combined = `=== PROFILE ===\n${profileCSV}\n\n=== POSTS ===\n${postsCSV}\n\n=== COMMENTS ===\n${commentsCSV}`;
+                            
+                            const blob = new Blob([combined], { type: 'text/csv' });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `user-data-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+
+                            toast.success('CSV export complete!');
+                          } catch (error) {
+                            console.error('Export error:', error);
+                            toast.error('Failed to export data');
+                          }
+                        }}
+                        className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium flex items-center gap-2 justify-center"
+                      >
+                        <Download className="w-4 h-4" />
+                        Export as CSV
+                      </button>
+                    </div>
+
+                    <p className="text-xs text-gray-500">
+                      <strong>JSON:</strong> Complete backup with full structure • 
+                      <strong className="ml-2">CSV:</strong> Easy to view in Excel/spreadsheets
+                    </p>
                   </div>
                 </div>
               </div>
