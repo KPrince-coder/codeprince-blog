@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
-import { Search, Users as UsersIcon, Shield, Edit2, Check, UserPlus } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Search, Users as UsersIcon, Shield, Edit2, Check, UserPlus, MoreVertical, Trash2, XCircle, Mail } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
-import { supabase } from '../../lib/supabase';
+import { usersApi } from '../../api/client';
 import { useToast } from '../../contexts/ToastContext';
 import Spinner from '../../components/UI/Spinner';
 import InviteUserModal from '../../components/Admin/InviteUserModal';
+import ConfirmDialog from '../../components/UI/ConfirmDialog';
+import { useAuth } from '../../hooks/useAuth';
 
 const ROLES = ['admin', 'editor', 'author', 'viewer'];
 
@@ -19,6 +21,7 @@ const getRoleBadgeColor = (role) => {
 };
 
 export default function UsersManager() {
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [filteredUsers, setFilteredUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -26,6 +29,17 @@ export default function UsersManager() {
   const [roleFilter, setRoleFilter] = useState('all');
   const [editingUserId, setEditingUserId] = useState(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState(null);
+  const [confirmDialog, setConfirmDialog] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: 'warning',
+    onConfirm: () => {},
+    confirmText: 'Confirm'
+  });
+  
+  const dropdownRef = useRef(null);
   const toast = useToast();
 
   useEffect(() => {
@@ -36,21 +50,21 @@ export default function UsersManager() {
     filterUsers();
   }, [users, searchTerm, roleFilter]);
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setActiveDropdown(null);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const fetchUsers = async () => {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select(`
-          id,
-          full_name,
-          username,
-          role,
-          created_at,
-          posts:posts(count)
-        `)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
+      const data = await usersApi.getAllUsers();
       setUsers(data || []);
     } catch (error) {
       console.error('Error fetching users:', error);
@@ -72,7 +86,8 @@ export default function UsersManager() {
     if (searchTerm) {
       filtered = filtered.filter(user =>
         user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.username?.toLowerCase().includes(searchTerm.toLowerCase())
+        user.username?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.email?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
@@ -81,19 +96,47 @@ export default function UsersManager() {
 
   const handleRoleChange = async (userId, newRole) => {
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ role: newRole })
-        .eq('id', userId);
-
-      if (error) throw error;
-
+      await usersApi.updateUserRole(userId, newRole);
       toast.success('User role updated successfully');
       setEditingUserId(null);
       fetchUsers();
     } catch (error) {
       console.error('Role update error:', error);
       toast.error('Failed to update user role');
+    }
+  };
+
+  const handleDeleteClick = (user) => {
+    setActiveDropdown(null);
+    
+    // Prevent self-deletion
+    if (user.id === currentUser?.id) {
+      toast.error("You cannot delete your own account");
+      return;
+    }
+
+    const isPending = !user.username && user.invitation_sent_at;
+    
+    setConfirmDialog({
+      isOpen: true,
+      title: isPending ? 'Cancel Invitation' : 'Delete User',
+      message: isPending 
+        ? `Are you sure you want to cancel the invitation for ${user.email}? This link will no longer be valid.`
+        : `Are you sure you want to delete ${user.full_name || user.email}? This action cannot be undone and will remove all their posts.`,
+      type: 'error',
+      confirmText: isPending ? 'Cancel Invite' : 'Delete User',
+      onConfirm: () => performDelete(user.id)
+    });
+  };
+
+  const performDelete = async (userId) => {
+    try {
+      await usersApi.deleteUser(userId);
+      toast.success('User deleted successfully');
+      fetchUsers();
+    } catch (error) {
+      console.error('Delete error:', error);
+      toast.error(error.message || 'Failed to delete user');
     }
   };
 
@@ -111,13 +154,13 @@ export default function UsersManager() {
     <AdminLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold text-gray-900">Users Manager</h2>
             <p className="text-gray-600 text-sm mt-1">Manage user roles and permissions</p>
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-gray-600">
+            <div className="hidden sm:flex items-center gap-2 text-gray-600">
               <UsersIcon className="w-5 h-5" />
               <span className="font-medium">{users.length} Users</span>
             </div>
@@ -126,7 +169,7 @@ export default function UsersManager() {
               className="
                 flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg
                 hover:bg-primary-light transition-colors font-medium shadow-sm
-                hover:shadow-md active:scale-95 transform
+                hover:shadow-md active:scale-95 transform w-full sm:w-auto justify-center
               "
             >
               <UserPlus className="w-5 h-5" />
@@ -137,9 +180,9 @@ export default function UsersManager() {
 
         {/* Filters & Search */}
         <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-center gap-4">
             {/* Search */}
-            <div className="flex-1 min-w-[200px]">
+            <div className="flex-1 w-full sm:w-auto">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
@@ -156,7 +199,7 @@ export default function UsersManager() {
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="all">All Roles</option>
               {ROLES.map(role => (
@@ -169,78 +212,144 @@ export default function UsersManager() {
         </div>
 
         {/* Users Table */}
-        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Posts</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Joined</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {filteredUsers.map((user) => (
-                <tr key={user.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4">
-                    <div>
-                      <p className="font-medium text-gray-900">{user.full_name || 'Unknown'}</p>
-                      {user.username && (
-                        <p className="text-sm text-gray-500">@{user.username}</p>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    {editingUserId === user.id ? (
-                      <div className="flex items-center gap-2">
-                        <select
-                          defaultValue={user.role}
-                          onChange={(e) => handleRoleChange(user.id, e.target.value)}
-                          className="px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                          autoFocus
-                        >
-                          {ROLES.map(role => (
-                            <option key={role} value={role}>
-                              {role.charAt(0).toUpperCase() + role.slice(1)}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          onClick={() => setEditingUserId(null)}
-                          className="text-gray-500 hover:text-gray-700"
-                        >
-                          <Check className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ) : (
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getRoleBadgeColor(user.role)}`}>
-                        <Shield className="w-3 h-3 mr-1" />
-                        {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">
-                    {user.posts?.[0]?.count || 0} posts
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">
-                    {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    {editingUserId !== user.id && (
-                      <button
-                        onClick={() => setEditingUserId(user.id)}
-                        className="p-1 text-gray-600 hover:text-primary transition-colors"
-                        title="Change Role"
-                      >
-                        <Edit2 className="w-5 h-5" />
-                      </button>
-                    )}
-                  </td>
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full whitespace-nowrap">
+              <thead className="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {filteredUsers.map((user) => {
+                  const isPending = !user.username && user.invitation_sent_at;
+                  
+                  return (
+                    <tr key={user.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 font-bold text-lg">
+                            {user.avatar_url ? (
+                              <img src={user.avatar_url} alt="" className="w-full h-full rounded-full object-cover" />
+                            ) : (
+                              (user.full_name?.[0] || user.email?.[0] || '?').toUpperCase()
+                            )}
+                          </div>
+                          <div>
+                            <p className="font-medium text-gray-900">{user.full_name || 'Unknown'}</p>
+                            <div className="flex items-center gap-1 text-sm text-gray-500">
+                              <Mail className="w-3 h-3" />
+                              <span>{user.email}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        {editingUserId === user.id ? (
+                          <div className="flex items-center gap-2">
+                            <select
+                              defaultValue={user.role}
+                              onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                              className="px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                              autoFocus
+                            >
+                              {ROLES.map(role => (
+                                <option key={role} value={role}>
+                                  {role.charAt(0).toUpperCase() + role.slice(1)}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              onClick={() => setEditingUserId(null)}
+                              className="text-gray-500 hover:text-gray-700"
+                            >
+                              <XCircle className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getRoleBadgeColor(user.role)}`}>
+                            <Shield className="w-3 h-3 mr-1" />
+                            {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
+                        {isPending ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 border border-yellow-200">
+                            Pending Invite
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
+                            Active
+                          </span>
+                        )}
+                        <div className="text-xs text-gray-500 mt-1">
+                          {user.posts?.[0]?.count || 0} posts
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-600">
+                        {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
+                      </td>
+                      <td className="px-6 py-4 text-right relative">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveDropdown(activeDropdown === user.id ? null : user.id);
+                          }}
+                          className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors"
+                        >
+                          <MoreVertical className="w-5 h-5" />
+                        </button>
+
+                        {/* Dropdown Menu */}
+                        {activeDropdown === user.id && (
+                          <div 
+                            ref={dropdownRef}
+                            className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 z-10 py-1 animate-fadeIn"
+                            style={{ top: '100%', right: '1.5rem' }}
+                          >
+                            <button
+                              onClick={() => {
+                                setEditingUserId(user.id);
+                                setActiveDropdown(null);
+                              }}
+                              className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                              Change Role
+                            </button>
+                            
+                            <div className="border-t border-gray-100 my-1"></div>
+                            
+                            <button
+                              onClick={() => handleDeleteClick(user)}
+                              className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                            >
+                              {isPending ? (
+                                <>
+                                  <XCircle className="w-4 h-4" />
+                                  Cancel Invite
+                                </>
+                              ) : (
+                                <>
+                                  <Trash2 className="w-4 h-4" />
+                                  Delete User
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
           {filteredUsers.length === 0 && (
             <div className="text-center py-12 text-gray-500">
@@ -257,6 +366,17 @@ export default function UsersManager() {
         onSuccess={() => {
           fetchUsers(); // Refresh user list
         }}
+      />
+
+      {/* Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDialog.onConfirm}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        type={confirmDialog.type}
+        confirmText={confirmDialog.confirmText}
       />
     </AdminLayout>
   );
