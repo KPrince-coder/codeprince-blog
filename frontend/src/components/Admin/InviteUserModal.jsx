@@ -150,7 +150,7 @@ export default function InviteUserModal({ isOpen, onClose, onSuccess }) {
       className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
       onClick={handleBackdropClick}
     >
-      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-slideUp">
+      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-slideUp max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="bg-gradient-to-r from-primary to-accent p-6 text-white">
           <div className="flex items-center justify-between">
@@ -175,7 +175,8 @@ export default function InviteUserModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <div className="overflow-y-auto">
+          <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {/* Email Input */}
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
@@ -332,7 +333,8 @@ export default function InviteUserModal({ isOpen, onClose, onSuccess }) {
               )}
             </button>
           </div>
-        </form>
+          </form>
+        </div>
 
         {/* Info Notice */}
         <div className="px-6 pb-6">
