@@ -17,7 +17,7 @@ import { useToast } from '../../contexts/ToastContext';
 export default function Dashboard() {
   const { profile } = useAuth();
   const { canManageUsers, canViewAnalytics } = usePermissions();
-  const toast = useToast();
+  const { showToast } = useToast();
   const [stats, setStats] = useState(null);
   const [recentPosts, setRecentPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +42,7 @@ export default function Dashboard() {
       setRecentPosts(postsData || []);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
-      toast.error('Failed to load dashboard data');
+      showToast('Failed to load dashboard data', 'error');
     } finally {
       setLoading(false);
     }
@@ -97,7 +97,7 @@ export default function Dashboard() {
 
   return (
     <AdminLayout>
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="space-y-6">
         {/* Welcome Banner */}
         <div className="bg-gradient-to-r from-primary to-accent rounded-xl p-8 text-white">
           <div className="flex items-center justify-between">
@@ -113,6 +113,41 @@ export default function Dashboard() {
               <Award className="w-24 h-24 opacity-20" />
             </div>
           </div>
+        </div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <StatCard
+            title="Total Posts"
+            value={stats?.total_posts || 0}
+            icon={FileText}
+            color="bg-blue-500"
+            trend={stats?.posts_this_month ? `+${stats.posts_this_month} this month` : null}
+          />
+          <StatCard
+            title="Published"
+            value={stats?.published_posts || 0}
+            icon={TrendingUp}
+            color="bg-green-500"
+          />
+          <StatCard
+            title="Total Views"
+            value={stats?.total_views?.toLocaleString() || 0}
+            icon={Eye}
+            color="bg-purple-500"
+          />
+          <StatCard
+            title="Total Users"
+            value={stats?.total_users || 0}
+            icon={Users}
+            color="bg-orange-500"
+            trend={stats?.users_this_month ? `+${stats.users_this_month} this month` : null}
+          />
+        </div>
+
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Quick Actions */}
           <div className="lg:col-span-1">
             <h3 className="text-lg font-bold text-gray-900 mb-4">Quick Actions</h3>
             <div className="space-y-3">
@@ -139,6 +174,15 @@ export default function Dashboard() {
                   color="bg-green-500"
                 />
               )}
+              {canViewAnalytics && (
+                <QuickAction
+                  title="View Analytics"
+                  description="Check your blog performance"
+                  icon={BarChart3}
+                  to="/admin/analytics"
+                  color="bg-purple-500"
+                />
+              )}
             </div>
           </div>
 
@@ -151,57 +195,74 @@ export default function Dashboard() {
               </Link>
             </div>
             <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Title
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Author
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Date
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {recentPosts.map((post) => (
-                    <tr key={post.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4">
-                        <Link 
-                          to={`/admin/posts/edit/${post.id}`}
-                          className="text-sm font-medium text-gray-900 hover:text-primary"
-                        >
-                          {post.title}
-                        </Link>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
-                        {post.profiles?.full_name || 'Unknown'}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          post.published
-                            ? 'bg-green-100 text-green-800'
-                            : 'bg-yellow-100 text-yellow-800'
-                        }`}>
-                          {post.published ? 'Published' : 'Draft'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
-                        {new Date(post.created_at).toLocaleDateString()}
-                      </td>
+              {recentPosts.length > 0 ? (
+                <table className="w-full">
+                  <thead className="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Title
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Author
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Date
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {recentPosts.length === 0 && (
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {recentPosts.map((post) => (
+                      <tr key={post.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4">
+                          <Link 
+                            to={`/admin/posts/edit/${post.id}`}
+                            className="text-sm font-medium text-gray-900 hover:text-primary"
+                          >
+                            {post.title}
+                          </Link>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-600">
+                          {post.author_name || 'Unknown'}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                            post.status === 'published'
+                              ? 'bg-green-100 text-green-800'
+                              : 'bg-yellow-100 text-yellow-800'
+                          }`}>
+                            {post.status === 'published' ? (
+                              <>
+                                <TrendingUp className="w-3 h-3" />
+                                Published
+                              </>
+                            ) : (
+                              <>
+                                <Clock className="w-3 h-3" />
+                                Draft
+                              </>
+                            )}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-600">
+                          {new Date(post.created_at).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
                 <div className="text-center py-12 text-gray-500">
                   <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
                   <p>No posts yet. Create your first post!</p>
+                  <Link 
+                    to="/admin/posts/new"
+                    className="inline-block mt-4 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors"
+                  >
+                    Create Post
+                  </Link>
                 </div>
               )}
             </div>
