@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import AlertDialog from '../../components/UI/AlertDialog';
+import { useToast } from '../../contexts/ToastContext';
+import PasswordStrength from '../../components/UI/PasswordStrength';
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -18,7 +19,7 @@ export default function Register() {
   const [showAdminSecret, setShowAdminSecret] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [alert, setAlert] = useState({ show: false, title: '', message: '', type: 'info' });
+  const toast = useToast();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -34,8 +35,8 @@ export default function Register() {
       return false;
     }
 
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (formData.password.length < 8) {
+      setError('Password must be at least 8 characters');
       return false;
     }
 
@@ -97,19 +98,15 @@ export default function Register() {
 
       // Check if email confirmation is required
       if (data?.user && !data.session) {
-        setAlert({
-          show: true,
+        toast.success('We sent you a confirmation link. Please check your email to complete registration.', {
           title: 'Check Your Email!',
-          message: 'We sent you a confirmation link. Please check your email to complete registration.',
-          type: 'success'
+          duration: 8000
         });
       } else {
         // Auto-login successful (email confirmation disabled)
-        setAlert({
-          show: true,
+        toast.success('Your account has been created successfully. Redirecting...', {
           title: 'Welcome!',
-          message: 'Your account has been created successfully. Redirecting...',
-          type: 'success'
+          duration: 4000
         });
         setTimeout(() => navigate('/admin/dashboard'), 2000);
       }
@@ -233,7 +230,11 @@ export default function Register() {
                 {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
             </div>
-            <p className="text-xs text-gray-500 mt-1">Minimum 6 characters</p>
+            {formData.password && (
+              <div className="mt-3">
+                <PasswordStrength password={formData.password} size="sm" />
+              </div>
+            )}
           </div>
 
           <div>
@@ -281,14 +282,6 @@ export default function Register() {
             ← Back to home
           </Link>
         </div>
-
-        <AlertDialog
-          isOpen={alert.show}
-          onClose={() => setAlert({ ...alert, show: false })}
-          title={alert.title}
-          message={alert.message}
-          type={alert.type}
-        />
       </div>
       </div>
     </div>

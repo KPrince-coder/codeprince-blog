@@ -1,15 +1,24 @@
 import { useState, useEffect } from 'react';
-import { User, Mail, Globe, Calendar, Camera, Settings as SettingsIcon, Key, Shield } from 'lucide-react';
+import { 
+  User, Mail, Globe, Calendar, Camera, Settings as SettingsIcon, 
+  Key, Shield, Lock, Eye, EyeOff, AlertTriangle, Trash2
+} from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../lib/supabase';
 import { storageApi } from '../../api/client';
 import { RoleGate } from '../../components/Auth/ProtectedRoute';
-import AlertDialog from '../../components/UI/AlertDialog';
+import { useToast } from '../../contexts/ToastContext';
+import Spinner from '../../components/UI/Spinner';
+import PasswordStrength from '../../components/UI/PasswordStrength';
+import ConfirmDialog from '../../components/UI/ConfirmDialog';
 
 export default function Settings() {
   const { user, profile } = useAuth();
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState('profile');
+  
+  // Profile state
   const [formData, setFormData] = useState({
     full_name: '',
     username: '',
@@ -19,10 +28,39 @@ export default function Settings() {
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  // Security state
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [showPasswords, setShowPasswords] = useState({
+    current: false,
+    new: false,
+    confirm: false,
+  });
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  // Email change state
+  const [emailData, setEmailData] = useState({
+    newEmail: '',
+    password: '',
+  });
+  const [changingEmail, setChangingEmail] = useState(false);
+
+  // Admin state
   const [adminSecret, setAdminSecret] = useState('');
   const [newAdminSecret, setNewAdminSecret] = useState('');
   const [savingSecret, setSavingSecret] = useState(false);
-  const [alert, setAlert] = useState({ show: false, title: '', message: '', type: 'info' });
+
+  // Dialog state
+  const [confirmDialog, setConfirmDialog] = useState({
+    show: false,
+    title: '',
+    message: '',
+    onConfirm: null,
+  });
 
   useEffect(() => {
     if (profile) {
@@ -33,14 +71,14 @@ export default function Settings() {
         website: profile.website || ''
       });
 
-      // Set avatar preview from existing avatar
+      // Set avatar preview
       if (profile.avatar_storage_path) {
         setAvatarPreview(supabase.storage.from('avatars').getPublicUrl(profile.avatar_storage_path).data.publicUrl);
       } else if (profile.avatar_url) {
         setAvatarPreview(profile.avatar_url);
       }
 
-      // Load admin secret if user is admin
+      // Load admin secret if admin
       if (profile.role === 'admin') {
         loadAdminSecret();
       }
@@ -68,22 +106,12 @@ export default function Settings() {
 
     // Validate
     if (!file.type.startsWith('image/')) {
-      setAlert({
-        show: true,
-        title: 'Invalid File',
-        message: 'Please select an image file',
-        type: 'error'
-      });
+      toast.error('Please select an image file');
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      setAlert({
-        show: true,
-        title: 'File Too Large',
-        message: 'Avatar must be less than 2MB',
-        type: 'error'
-      });
+      toast.error('Avatar must be less than 2MB');
       return;
     }
 
@@ -97,7 +125,7 @@ export default function Settings() {
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = async (e) => {
+  const handleProfileSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
 
@@ -124,36 +152,156 @@ export default function Settings() {
 
       if (error) throw error;
 
-      setAlert({
-        show: true,
-        title: 'Success',
-        message: 'Profile updated successfully',
-        type: 'success'
-      });
-
+      toast.success('Profile updated successfully');
       setAvatarFile(null);
     } catch (error) {
       console.error('Update error:', error);
-      setAlert({
-        show: true,
-        title: 'Error',
-        message: error.message || 'Failed to update profile',
-        type: 'error'
-      });
+      toast.error(error.message || 'Failed to update profile');
     } finally {
       setSaving(false);
     }
   };
 
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+
+    // Validation
+    if (!passwordData.currentPassword) {
+      toast.warning('Please enter your current password');
+      return;
+    }
+
+    if (passwordData.newPassword.length < 8) {
+      toast.warning('New password must be at least 8 characters');
+      return;
+    }
+
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      toast.error('New passwords do not match');
+      return;
+    }
+
+    if (passwordData.currentPassword ===  passwordData.newPassword) {
+      toast.warning('New password must be different from current password');
+      return;
+    }
+
+    setChangingPassword(true);
+
+    try {
+      // Verify current password by attempting to sign in
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: passwordData.currentPassword,
+      });
+
+      if (signInError) {
+        toast.error('Current password is incorrect');
+        setChangingPassword(false);
+        return;
+      }
+
+      // Update password
+      const { error } = await supabase.auth.updateUser({
+        password: passwordData.newPassword
+      });
+
+      if (error) throw error;
+
+      toast.success('Password updated successfully', {
+        title: 'Success',
+        duration: 6000,
+      });
+
+      // Reset form
+      setPasswordData({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: '',
+      });
+    } catch (error) {
+      console.error('Password change error:', error);
+      toast.error(error.message || 'Failed to update password');
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
+  const handleEmailChange = async (e) => {
+    e.preventDefault();
+
+    // Validation
+    if (!emailData.newEmail) {
+      toast.warning('Please enter a new email address');
+      return;
+    }
+
+    if (!emailData.password) {
+      toast.warning('Please enter your password to confirm');
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(emailData.newEmail)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
+    if (emailData.newEmail === user.email) {
+      toast.warning('This is already your current email');
+      return;
+    }
+
+    setChangingEmail(true);
+
+    try {
+      // Verify password
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: emailData.password,
+      });
+
+      if (signInError) {
+        toast.error('Password is incorrect');
+        setChangingEmail(false);
+        return;
+      }
+
+      // Update email
+      const { error } = await supabase.auth.updateUser({
+        email: emailData.newEmail
+      });
+
+      if (error) throw error;
+
+      toast.info('Confirmation email sent to your new address', {
+        title: 'Verify Your New Email',
+        duration: 10000,
+      });
+
+      // Reset form
+      setEmailData({
+        newEmail: '',
+        password: '',
+      });
+    } catch (error) {
+      console.error('Email change error:', error);
+      
+      if (error.message.includes('already registered')) {
+        toast.error('This email is already in use');
+      } else {
+        toast.error(error.message || 'Failed to update email');
+      }
+    } finally {
+      setChangingEmail(false);
+    }
+  };
+
   const handleUpdateAdminSecret = async (e) => {
     e.preventDefault();
+    
     if (!newAdminSecret || newAdminSecret.length < 8) {
-      setAlert({
-        show: true,
-        title: 'Invalid Secret',
-        message: 'Admin secret must be at least 8 characters long',
-        type: 'error'
-      });
+      toast.warning('Admin secret must be at least 8 characters long');
       return;
     }
 
@@ -172,28 +320,23 @@ export default function Settings() {
 
       setAdminSecret(newAdminSecret);
       setNewAdminSecret('');
-      setAlert({
-        show: true,
-        title: 'Success',
-        message: 'Admin secret updated successfully',
-        type: 'success'
-      });
+      toast.success('Admin secret updated successfully');
     } catch (error) {
       console.error('Error updating admin secret:', error);
-      setAlert({
-        show: true,
-        title: 'Error',
-        message: error.message || 'Failed to update admin secret',
-        type: 'error'
-      });
+      toast.error(error.message || 'Failed to update admin secret');
     } finally {
       setSavingSecret(false);
     }
   };
 
+  const togglePasswordVisibility = (field) => {
+    setShowPasswords(prev => ({ ...prev, [field]: !prev[field] }));
+  };
+
   const tabs = [
     { id: 'profile', name: 'Profile', icon: User },
     { id: 'account', name: 'Account', icon: Mail },
+    { id: 'security', name: 'Security', icon: Lock },
     ...(profile?.role === 'admin' ? [{ id: 'system', name: 'System', icon: SettingsIcon }] : [])
   ];
 
@@ -229,7 +372,7 @@ export default function Settings() {
         {/* Profile Tab */}
         {activeTab === 'profile' && (
           <div className="bg-white rounded-lg border border-gray-200 p-6">
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleProfileSubmit} className="space-y-6">
               {/* Avatar Upload */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -326,8 +469,9 @@ export default function Settings() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
+                  {saving && <Spinner size="sm" color="border-white" />}
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
@@ -346,7 +490,9 @@ export default function Settings() {
                 <Mail className="w-5 h-5" />
                 <span>{user?.email}</span>
               </div>
-              <p className="text-xs text-gray-500 mt-1">Email cannot be changed here</p>
+              <p className="text-xs text-gray-500 mt-1">
+                To change your email, use the Security tab
+              </p>
             </div>
 
             <div>
@@ -354,7 +500,7 @@ export default function Settings() {
                 Role
               </label>
               <div className="flex items-center gap-2">
-                <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium">
+                <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium capitalize">
                   {profile?.role || 'author'}
                 </span>
               </div>
@@ -366,8 +512,189 @@ export default function Settings() {
               </label>
               <div className="flex items-center gap-2 text-gray-600">
                 <Calendar className="w-5 h-5" />
-                <span>{new Date(profile?.created_at).toLocaleDateString()}</span>
+                <span>{new Date(profile?.created_at).toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric'
+                })}</span>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Security Tab - NEW */}
+        {activeTab === 'security' && (
+          <div className="space-y-6">
+            {/* Password Change */}
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <div className="border-b border-gray-200 pb-4 mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <Lock className="w-5 h-5 text-primary" />
+                  <h3 className="text-lg font-semibold text-gray-900">Change Password</h3>
+                </div>
+                <p className="text-sm text-gray-600">Update your password to keep your account secure</p>
+              </div>
+
+              <form onSubmit={handlePasswordChange} className="space-y-5">
+                {/* Current Password */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Current Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPasswords.current ? 'text' : 'password'}
+                      value={passwordData.currentPassword}
+                      onChange={(e) => setPasswordData({...passwordData, currentPassword: e.target.value})}
+                      className="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                      placeholder="Enter current password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => togglePasswordVisibility('current')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                    >
+                      {showPasswords.current ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* New Password */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    New Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPasswords.new ? 'text' : 'password'}
+                      value={passwordData.newPassword}
+                      onChange={(e) => setPasswordData({...passwordData, newPassword: e.target.value})}
+                      className="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                      placeholder="Enter new password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => togglePasswordVisibility('new')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                    >
+                      {showPasswords.new ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                  
+                  {/* Password Strength Indicator */}
+                  {passwordData.newPassword && (
+                    <div className="mt-3">
+                      <PasswordStrength password={passwordData.newPassword} />
+                    </div>
+                  )}
+                </div>
+
+                {/* Confirm Password */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Confirm New Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPasswords.confirm ? 'text' : 'password'}
+                      value={passwordData.confirmPassword}
+                      onChange={(e) => setPasswordData({...passwordData, confirmPassword: e.target.value})}
+                      className="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                      placeholder="Confirm new password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => togglePasswordVisibility('confirm')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                    >
+                      {showPasswords.confirm ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                  {passwordData.confirmPassword && passwordData.newPassword !== passwordData.confirmPassword && (
+                    <p className="text-sm text-red-600 mt-1">Passwords do not match</p>
+                  )}
+                </div>
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={changingPassword}
+                    className="flex items-center gap-2 px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {changingPassword && <Spinner size="sm" color="border-white" />}
+                    {changingPassword ? 'Updating...' : 'Update Password'}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Email Change */}
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <div className="border-b border-gray-200 pb-4 mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <Mail className="w-5 h-5 text-primary" />
+                  <h3 className="text-lg font-semibold text-gray-900">Change Email Address</h3>
+                </div>
+                <p className="text-sm text-gray-600">You will receive a confirmation email at your new address</p>
+              </div>
+
+              <form onSubmit={handleEmailChange} className="space-y-5">
+                {/* Current Email (display only) */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Current Email
+                  </label>
+                  <div className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-700">
+                    {user?.email}
+                  </div>
+                </div>
+
+                {/* New Email */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    New Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={emailData.newEmail}
+                    onChange={(e) => setEmailData({...emailData, newEmail: e.target.value})}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    placeholder="new@example.com"
+                  />
+                </div>
+
+                {/* Password Confirmation */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Confirm with Password
+                  </label>
+                  <input
+                    type="password"
+                    value={emailData.password}
+                    onChange={(e) => setEmailData({...emailData, password: e.target.value})}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    placeholder="Enter your password"
+                  />
+                </div>
+
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <p className="text-sm text-blue-800">
+                    <strong>Note:</strong> After submitting, you'll receive a confirmation email at your new address. 
+                    Click the link in that email to complete the change.
+                  </p>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={changingEmail}
+                    className="flex items-center gap-2 px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {changingEmail && <Spinner size="sm" color="border-white" />}
+                    {changingEmail ? 'Sending...' : 'Change Email'}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}
@@ -409,7 +736,10 @@ export default function Settings() {
                           />
                           <button
                             type="button"
-                            onClick={() => navigator.clipboard.writeText(adminSecret)}
+                            onClick={() => {
+                              navigator.clipboard.writeText(adminSecret);
+                              toast.success('Admin secret copied to clipboard');
+                            }}
                             className="px-3 py-2 text-xs bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
                           >
                             Copy
@@ -433,8 +763,9 @@ export default function Settings() {
                         <button
                           type="submit"
                           disabled={savingSecret || !newAdminSecret}
-                          className="px-4 py-2 bg-primary text-white text-sm rounded-md hover:bg-primary-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm rounded-md hover:bg-primary-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
+                          {savingSecret && <Spinner size="sm" color="border-white" />}
                           {savingSecret ? 'Updating...' : 'Update Secret'}
                         </button>
                       </form>
@@ -461,12 +792,17 @@ export default function Settings() {
           </RoleGate>
         )}
 
-        <AlertDialog
-          isOpen={alert.show}
-          onClose={() => setAlert({ ...alert, show: false })}
-          title={alert.title}
-          message={alert.message}
-          type={alert.type}
+        <ConfirmDialog
+          isOpen={confirmDialog.show}
+          onClose={() => setConfirmDialog({ ...confirmDialog, show: false })}
+          onConfirm={() => {
+            confirmDialog.onConfirm?.();
+            setConfirmDialog({ ...confirmDialog, show: false });
+          }}
+          title={confirmDialog.title}
+          message={confirmDialog.message}
+          confirmText="Confirm"
+          cancelText="Cancel"
         />
       </div>
     </AdminLayout>
