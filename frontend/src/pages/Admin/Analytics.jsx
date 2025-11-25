@@ -5,6 +5,7 @@ import {
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { format, subDays, startOfDay } from 'date-fns';
 import AdminLayout from '../../layouts/AdminLayout';
+import Spinner from '../../components/UI/Spinner';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../lib/supabase';
 import AlertDialog from '../../components/UI/AlertDialog';
@@ -171,10 +172,7 @@ export default function Analytics() {
     return (
       <AdminLayout>
         <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="mt-4 text-gray-600">Loading analytics...</p>
-          </div>
+          <Spinner size="lg" text="Loading analytics..." />
         </div>
       </AdminLayout>
     );

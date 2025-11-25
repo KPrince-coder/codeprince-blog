@@ -8,6 +8,7 @@ import ReaderAssistant from '../components/Blog/ReaderAssistant';
 import LikeButton from '../components/Engagement/LikeButton';
 import BookmarkButton from '../components/Engagement/BookmarkButton';
 import ShareButton from '../components/Engagement/ShareButton';
+import Spinner from '../components/UI/Spinner';
 import { postsApi, engagementApi } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
@@ -72,7 +73,7 @@ export default function PostView() {
     fetchPost();
   }, [id, user]);
 
-  if (loading) return <div className="flex justify-center items-center min-h-screen">Loading...</div>;
+  if (loading) return <Spinner fullScreen size="lg" />;
   if (error) return <div className="flex justify-center items-center min-h-screen text-red-600">{error}</div>;
   if (!post) return null;
 

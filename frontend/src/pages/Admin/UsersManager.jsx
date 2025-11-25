@@ -3,6 +3,7 @@ import { Search, Users as UsersIcon, Shield, Edit2, Check } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { supabase } from '../../lib/supabase';
 import AlertDialog from '../../components/UI/AlertDialog';
+import Spinner from '../../components/UI/Spinner';
 
 const ROLES = ['admin', 'editor', 'author', 'viewer'];
 
@@ -114,10 +115,7 @@ export default function UsersManager() {
     return (
       <AdminLayout>
         <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="mt-4 text-gray-600">Loading users...</p>
-          </div>
+          <Spinner size="lg" text="Loading users..." />
         </div>
       </AdminLayout>
     );

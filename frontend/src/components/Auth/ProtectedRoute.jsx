@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth, useRole } from '../../hooks/useAuth';
+import Spinner from '../UI/Spinner';
 
 /**
  * Protected Route wrapper that requires authentication
@@ -10,10 +11,7 @@ export function ProtectedRoute({ children }) {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
-        </div>
+        <Spinner size="lg" text="Loading..." />
       </div>
     );
   }
@@ -34,10 +32,7 @@ export function RoleProtectedRoute({ children, requiredRole = 'author' }) {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-gray-600">Verifying permissions...</p>
-        </div>
+        <Spinner size="lg" text="Verifying permissions..." />
       </div>
     );
   }

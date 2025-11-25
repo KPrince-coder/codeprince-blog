@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Check, AlertTriangle, RefreshCw } from 'lucide-react';
 
+// Note: This component uses RefreshCw with animate-spin inline in a button
+// This is a different pattern from page/section loading states and doesn't need the Spinner component
 export default function ReviewPanel({ content }) {
   const [loading, setLoading] = useState(false);
   const [review, setReview] = useState(null);

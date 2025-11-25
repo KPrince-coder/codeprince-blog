@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { Upload, X, Image as ImageIcon, Link as LinkIcon } from 'lucide-react';
 import { storageApi } from '../../api/client';
 import AlertDialog from '../UI/AlertDialog';
+import Spinner from '../UI/Spinner';
 
 export default function ImageUpload({ onImageSet, currentImage, label = "Featured Image" }) {
   const [uploading, setUploading] = useState(false);
@@ -65,9 +66,7 @@ export default function ImageUpload({ onImageSet, currentImage, label = "Feature
       setAlert({
         show: true,
         title: 'Upload Failed',
-        message: '
-
-Failed to upload image. Please try again.',
+        message: 'Failed to upload image. Please try again.',
         type: 'error'
       });
       setPreview(null);
@@ -145,10 +144,7 @@ Failed to upload image. Please try again.',
               />
               <div className="flex flex-col items-center gap-2">
                 {uploading ? (
-                  <>
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-                    <p className="text-sm text-gray-600">Uploading...</p>
-                  </>
+                  <Spinner size="lg" text="Uploading..." />
                 ) : (
                   <>
                     <Upload className="w-12 h-12 text-gray-400" />
