@@ -158,13 +158,10 @@ async def get_recent_posts(limit: int = 5, current_user=Depends(get_current_user
     """
     try:
         user_id = current_user.user.id
+        supabase = get_supabase()
 
-        # Verify permissions
-        if not await verify_admin_or_editor(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only administrators and editors can view recent posts",
-            )
+        # Check user role
+        is_admin_or_editor = await verify_admin_or_editor(user_id)
 
         # Validate limit
         if limit < 1 or limit > 20:
@@ -173,18 +170,21 @@ async def get_recent_posts(limit: int = 5, current_user=Depends(get_current_user
                 detail="Limit must be between 1 and 20",
             )
 
-        supabase = get_supabase()
-
         # Get recent posts with author info
-        result = (
+        # Admins/editors see all posts, authors see only their own
+        query = (
             supabase.table("posts")
             .select(
                 "id, title, slug, published, created_at, author_id, profiles!posts_author_id_fkey(full_name)"
             )
             .order("created_at", desc=True)
-            .limit(limit)
-            .execute()
         )
+        
+        # Filter by author if not admin/editor
+        if not is_admin_or_editor:
+            query = query.eq("author_id", user_id)
+        
+        result = query.limit(limit).execute()
 
         # Transform data to match RecentPost model
         recent_posts = []
