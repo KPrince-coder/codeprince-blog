@@ -43,9 +43,7 @@ function App() {
 
         <Route path="/admin/analytics" element={
           <ProtectedRoute>
-            <RoleProtectedRoute requiredRole="editor">
-              <Analytics />
-            </RoleProtectedRoute>
+            <Analytics />
           </ProtectedRoute>
         } />
 
