@@ -32,6 +32,10 @@ from app.models.posts import (
     PostResponse,
     PostStatus,
 )
+from app.models.auth import (
+    PasswordResetRequest,
+    PasswordResetResponse,
+)
 
 __all__ = [
     # Base models
@@ -59,4 +63,7 @@ __all__ = [
     "PostFilterParams",
     "PostResponse",
     "PostStatus",
+    # Auth models
+    "PasswordResetRequest",
+    "PasswordResetResponse",
 ]

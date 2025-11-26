@@ -136,7 +136,7 @@ async def invite_user(invite: UserInvite, current_user=Depends(get_current_user)
                         "type": "recovery",
                         "email": invite.email,
                         "options": {
-                            "redirect_to": "http://localhost:5173/accept-invite"
+                            "redirect_to": f"{settings.FRONTEND_URL}/accept-invite"
                         },
                     }
                 )

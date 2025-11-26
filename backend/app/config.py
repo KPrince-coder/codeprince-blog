@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     SUPABASE_ANON_KEY: str  # Public anon key for client operations
     SUPABASE_SERVICE_ROLE_KEY: str  # Service role key for admin operations
 
+    # Frontend URLs
+    FRONTEND_URL: str = "http://localhost:5173"  # Change to production URL in production
+    
     # Email Service (Gmail SMTP)
     SMTP_HOST: str = "smtp.gmail.com"
     SMTP_PORT: int = 465
