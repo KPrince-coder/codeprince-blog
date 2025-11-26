@@ -224,6 +224,27 @@ export const storageApi = {
 };
 
 /**
+ * Auth API for authentication operations
+ */
+export const authApi = {
+  /**
+   * Request password reset email
+   */
+  forgotPassword: async (email) => {
+    try {
+      const response = await apiFetch('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      return response;
+    } catch (error) {
+      console.error('Forgot password error:', error);
+      throw error;
+    }
+  },
+};
+
+/**
  * Users API for user management (admin only)
  */
 export const usersApi = {

@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, ArrowLeft, CheckCircle } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { authApi } from '../../api/client';
 import Spinner from '../../components/UI/Spinner';
 
 export default function ForgotPassword() {
@@ -22,12 +22,7 @@ export default function ForgotPassword() {
     setLoading(true);
 
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-
-      if (resetError) throw resetError;
-
+      await authApi.forgotPassword(email);
       setSuccess(true);
     } catch (err) {
       console.error('Password reset error:', err);
