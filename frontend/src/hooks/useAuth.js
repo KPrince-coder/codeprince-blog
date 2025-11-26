@@ -89,7 +89,7 @@ export function usePermissions() {
     canDeleteOwn: ['admin', 'author'].includes(role),
     canPublish: ['admin', 'editor'].includes(role),
     canManageUsers: ['admin'].includes(role),
-    canViewAnalytics: ['admin', 'editor'].includes(role),
+    canViewAnalytics: ['admin', 'editor', 'author'].includes(role), // Authors can see their own analytics
   };
 
   return { ...permissions, role, loading };

@@ -67,13 +67,10 @@ async def get_analytics_overview(
     """
     try:
         user_id = current_user.user.id
+        supabase = get_supabase()
 
-        # Verify permissions
-        if not await verify_admin_or_editor(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only administrators and editors can view analytics",
-            )
+        # Check user role
+        is_admin_or_editor = await verify_admin_or_editor(user_id)
 
         # Parse dates or use defaults
         try:
@@ -92,31 +89,40 @@ async def get_analytics_overview(
                 detail=f"Invalid date format: {str(e)}",
             )
 
-        supabase = get_supabase()
-
         # Get posts within date range
-        posts_result = (
+        # Admins/editors see all posts, authors see only their own
+        posts_query = (
             supabase.table("posts")
-            .select("id, view_count, created_at")
+            .select("id, view_count, created_at, author_id")
             .gte("created_at", start_date.isoformat())
             .lte("created_at", end_date.isoformat())
-            .execute()
         )
-
+        
+        # Filter by author if not admin/editor
+        if not is_admin_or_editor:
+            posts_query = posts_query.eq("author_id", user_id)
+        
+        posts_result = posts_query.execute()
         posts_data = posts_result.data or []
+        post_ids = [post["id"] for post in posts_data]
 
         # Calculate total views
         total_views = sum(post.get("view_count", 0) for post in posts_data)
 
         # Get engagement data (likes, shares, comments from post_engagement table)
-        engagement_result = (
+        # Only for the posts the user has access to
+        engagement_query = (
             supabase.table("post_engagement")
-            .select("engagement_type, created_at")
+            .select("engagement_type, created_at, post_id")
             .gte("created_at", start_date.isoformat())
             .lte("created_at", end_date.isoformat())
-            .execute()
         )
-
+        
+        # Filter by post IDs if author
+        if not is_admin_or_editor and post_ids:
+            engagement_query = engagement_query.in_("post_id", post_ids)
+        
+        engagement_result = engagement_query.execute()
         engagement_data = engagement_result.data or []
 
         # Count engagement types
@@ -185,13 +191,10 @@ async def get_post_performance(
     """
     try:
         user_id = current_user.user.id
+        supabase = get_supabase()
 
-        # Verify permissions
-        if not await verify_admin_or_editor(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only administrators and editors can view post performance",
-            )
+        # Check user role
+        is_admin_or_editor = await verify_admin_or_editor(user_id)
 
         # Validate limit
         if limit < 1 or limit > 50:
@@ -200,16 +203,19 @@ async def get_post_performance(
                 detail="Limit must be between 1 and 50",
             )
 
-        supabase = get_supabase()
-
         # Get all published posts with engagement counts
-        posts_result = (
+        # Admins/editors see all posts, authors see only their own
+        posts_query = (
             supabase.table("posts")
-            .select("id, title, slug, view_count, created_at")
+            .select("id, title, slug, view_count, created_at, author_id")
             .eq("published", True)
-            .execute()
         )
-
+        
+        # Filter by author if not admin/editor
+        if not is_admin_or_editor:
+            posts_query = posts_query.eq("author_id", user_id)
+        
+        posts_result = posts_query.execute()
         posts_data = posts_result.data or []
 
         # Get engagement data for each post
