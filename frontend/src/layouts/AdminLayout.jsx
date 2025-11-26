@@ -18,7 +18,7 @@ export default function AdminLayout({ children }) {
   const navigation = [
     { name: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
     { name: 'Posts', href: '/admin/posts', icon: FileText },
-    { name: 'Analytics', href: '/admin/analytics', icon: BarChart3, roleRequired: 'editor' },
+    { name: 'Analytics', href: '/admin/analytics', icon: BarChart3 }, // All authenticated users can see analytics
     { 
       name: 'Users', 
       href: '/admin/users', 
