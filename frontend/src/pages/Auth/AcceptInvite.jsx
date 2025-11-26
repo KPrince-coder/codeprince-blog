@@ -47,7 +47,7 @@ export default function AcceptInvite() {
   const [username, setUsername] = useState('');
   
   const navigate = useNavigate();
-  const { showToast } = useToast();
+  const toast = useToast();
   const passwordStrength = usePasswordStrength(password);
 
   /**
@@ -126,7 +126,7 @@ export default function AcceptInvite() {
 
       if (updateError) throw updateError;
 
-      showToast('Password set successfully!', 'success');
+      toast.success('Password set successfully!');
       setStep(STEPS.PROFILE);
     } catch (err) {
       console.error('Password update error:', err);
@@ -169,7 +169,7 @@ export default function AcceptInvite() {
       // complete the profile setup and can access the dashboard
       // Supabase automatically confirms email when password is set via recovery link
       
-      showToast('Profile completed successfully!', 'success');
+      toast.success('Profile completed successfully!');
       setStep(STEPS.SUCCESS);
       
       // Redirect to dashboard after 2 seconds
