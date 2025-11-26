@@ -17,7 +17,7 @@ import { useToast } from '../../contexts/ToastContext';
 export default function Dashboard() {
   const { profile } = useAuth();
   const { canManageUsers, canViewAnalytics } = usePermissions();
-  const { showToast } = useToast();
+  const toast = useToast();
   const [stats, setStats] = useState(null);
   const [recentPosts, setRecentPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -33,16 +33,26 @@ export default function Dashboard() {
     try {
       setLoading(true);
       
-      // Fetch stats from backend
-      const statsData = await dashboardApi.getStats();
-      setStats(statsData);
+      // Only fetch stats if user has analytics permission
+      if (canViewAnalytics) {
+        try {
+          const statsData = await dashboardApi.getStats();
+          setStats(statsData);
+        } catch (statsError) {
+          console.error('Error fetching stats:', statsError);
+          // Don't show error for permission issues
+          if (!statsError.message?.includes('administrators and editors')) {
+            toast.error('Failed to load dashboard statistics');
+          }
+        }
+      }
 
       // Fetch recent posts from backend
       const postsData = await dashboardApi.getRecentPosts(5);
       setRecentPosts(postsData || []);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
-      showToast('Failed to load dashboard data', 'error');
+      toast.error('Failed to load dashboard data');
     } finally {
       setLoading(false);
     }
@@ -115,35 +125,37 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <StatCard
-            title="Total Posts"
-            value={stats?.total_posts || 0}
-            icon={FileText}
-            color="bg-blue-500"
-            trend={stats?.posts_this_month ? `+${stats.posts_this_month} this month` : null}
-          />
-          <StatCard
-            title="Published"
-            value={stats?.published_posts || 0}
-            icon={TrendingUp}
-            color="bg-green-500"
-          />
-          <StatCard
-            title="Total Views"
-            value={stats?.total_views?.toLocaleString() || 0}
-            icon={Eye}
-            color="bg-purple-500"
-          />
-          <StatCard
-            title="Total Users"
-            value={stats?.total_users || 0}
-            icon={Users}
-            color="bg-orange-500"
-            trend={stats?.users_this_month ? `+${stats.users_this_month} this month` : null}
-          />
-        </div>
+        {/* Stats Grid - Only show if user has analytics permission */}
+        {canViewAnalytics && stats && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <StatCard
+              title="Total Posts"
+              value={stats?.total_posts || 0}
+              icon={FileText}
+              color="bg-blue-500"
+              trend={stats?.posts_this_month ? `+${stats.posts_this_month} this month` : null}
+            />
+            <StatCard
+              title="Published"
+              value={stats?.published_posts || 0}
+              icon={TrendingUp}
+              color="bg-green-500"
+            />
+            <StatCard
+              title="Total Views"
+              value={stats?.total_views?.toLocaleString() || 0}
+              icon={Eye}
+              color="bg-purple-500"
+            />
+            <StatCard
+              title="Total Users"
+              value={stats?.total_users || 0}
+              icon={Users}
+              color="bg-orange-500"
+              trend={stats?.users_this_month ? `+${stats.users_this_month} this month` : null}
+            />
+          </div>
+        )}
 
         {/* Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
