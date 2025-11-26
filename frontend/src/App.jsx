@@ -7,7 +7,7 @@ import AcceptInvite from './pages/Auth/AcceptInvite';
 import ForgotPassword from './pages/Auth/ForgotPassword';
 import ResetPassword from './pages/Auth/ResetPassword';
 import PostView from './pages/PostView';
-import Editor from './pages/Admin/Editor';
+import EnhancedEditorLayout from './components/Editor/EnhancedEditorLayout';
 import Dashboard from './pages/Admin/Dashboard';
 import Analytics from './pages/Admin/Analytics';
 import PostsManager from './pages/Admin/PostsManager';
@@ -35,10 +35,18 @@ function App() {
           </ProtectedRoute>
         } />
         
-        <Route path="/admin/posts/new" element={
+        <Route path="/admin/editor/new" element={
           <ProtectedRoute>
             <RoleProtectedRoute requiredRole="author">
-              <Editor />
+              <EnhancedEditorLayout />
+            </RoleProtectedRoute>
+          </ProtectedRoute>
+        } />
+
+        <Route path="/admin/editor/:id" element={
+          <ProtectedRoute>
+            <RoleProtectedRoute requiredRole="author">
+              <EnhancedEditorLayout />
             </RoleProtectedRoute>
           </ProtectedRoute>
         } />
