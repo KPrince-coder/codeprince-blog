@@ -3,8 +3,9 @@ import Home from './pages/Home';
 import MainLayout from './components/Layout/MainLayout';
 import Login from './pages/Auth/Login';
 import Register from './pages/Auth/Register';
-import ResetPassword from './pages/Auth/ResetPassword';
 import AcceptInvite from './pages/Auth/AcceptInvite';
+import ForgotPassword from './pages/Auth/ForgotPassword';
+import ResetPassword from './pages/Auth/ResetPassword';
 import PostView from './pages/PostView';
 import Editor from './pages/Admin/Editor';
 import Dashboard from './pages/Admin/Dashboard';
@@ -22,8 +23,9 @@ function App() {
         <Route path="/" element={<MainLayout><Home /></MainLayout>} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/accept-invite" element={<AcceptInvite />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/post/:id" element={<MainLayout><PostView /></MainLayout>} />
 
         {/* Protected Admin Routes */}

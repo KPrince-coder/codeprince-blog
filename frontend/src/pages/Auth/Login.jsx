@@ -142,13 +142,12 @@ export default function Login() {
 
             <div className="flex items-center justify-between text-sm">
               <div></div>
-              <button
-                type="button"
-                onClick={() => setForgotPassword(true)}
+              <Link
+                to="/forgot-password"
                 className="text-accent hover:underline font-medium"
               >
                 Forgot password?
-              </button>
+              </Link>
             </div>
 
             <button
