@@ -167,7 +167,7 @@ export default function Dashboard() {
                 title="Create New Post"
                 description="Start writing a new blog post"
                 icon={Plus}
-                to="/admin/posts/new"
+                to="/admin/editor/new"
                 color="bg-primary"
               />
               <QuickAction
@@ -230,7 +230,7 @@ export default function Dashboard() {
                       <tr key={post.id} className="hover:bg-gray-50">
                         <td className="px-6 py-4">
                           <Link 
-                            to={`/admin/posts/edit/${post.id}`}
+                            to={`/admin/editor/${post.id}`}
                             className="text-sm font-medium text-gray-900 hover:text-primary"
                           >
                             {post.title}
@@ -270,7 +270,7 @@ export default function Dashboard() {
                   <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
                   <p>No posts yet. Create your first post!</p>
                   <Link 
-                    to="/admin/posts/new"
+                    to="/admin/editor/new"
                     className="inline-block mt-4 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors"
                   >
                     Create Post
