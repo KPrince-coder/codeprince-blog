@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Save, Send, Eye, FileText, Settings, Sparkles, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Save, Send, Eye, FileText, Settings, Sparkles, PanelRightClose, PanelRightOpen, ArrowLeft } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { postsApi } from '../../api/client';
 
@@ -196,8 +196,16 @@ export default function EnhancedEditorLayout() {
       <div className="bg-white border-b border-gray-200 sticky top-0 z-20 shadow-sm">
         <div className="w-full px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            {/* Title */}
-            <div className="flex-1 min-w-0">
+            {/* Title with Back Button */}
+            <div className="flex-1 min-w-0 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => navigate(-1)}
+                className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Go back"
+              >
+                <ArrowLeft size={20} />
+              </button>
               <h1 className="text-xl font-semibold text-gray-900 truncate">
                 {id ? 'Edit Post' : 'New Post'}
               </h1>
