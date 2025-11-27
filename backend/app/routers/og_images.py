@@ -56,24 +56,35 @@ async def generate_og_image(request: OGImageRequest):
             else None,
             base_template=settings.CLOUDINARY_BASE_TEMPLATE,
             author_name=request.author_name,
-            author_avatar=str(request.author_avatar) if request.author_avatar else None,
+            author_avatar=str(
+                request.author_avatar) if request.author_avatar else None,
             category=request.category,
             template=request.template,
         )
 
-        return OGImageResponse(**result)
+        # Validate and return response
+        try:
+            response = OGImageResponse(**result)
+            print(f"Successfully generated OG image: {response.url}")
+            return response
+        except Exception as e:
+            print(f"Error creating OGImageResponse: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Invalid response from OG service: {str(e)}",
+            ) from e
 
     except ValueError as e:
         # Cloudinary not configured
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-        )
+        ) from e
     except Exception as e:
         print(f"Error generating OG image: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to generate OG image: {str(e)}",
-        )
+        ) from e
 
 
 @router.get("/templates", response_model=list[TemplateInfo])
@@ -117,13 +128,13 @@ async def list_templates():
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)
-        )
+        ) from e
     except Exception as e:
         print(f"Error listing templates: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to list templates: {str(e)}",
-        )
+        ) from e
 
 
 @router.post("/upload-template")
@@ -216,7 +227,7 @@ async def upload_template(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to upload template: {str(e)}",
-        )
+        ) from e
 
 
 @router.delete("/templates/{template_name}")
@@ -276,4 +287,4 @@ async def delete_template(template_name: str, current_user=Depends(get_current_u
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to delete template: {str(e)}",
-        )
+        ) from e

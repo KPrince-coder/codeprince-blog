@@ -136,6 +136,13 @@ class CloudinaryOGService:
         else:
             # For Cloudinary templates - use provided template or fallback to default
             template_to_use = template if template else base_template
+
+            # Ensure template has correct folder prefix if not present
+            if "/" not in template_to_use and not template_to_use.startswith(
+                "og-templates"
+            ):
+                template_to_use = f"og-templates/{template_to_use}"
+
             full_url = f"https://res.cloudinary.com/{self.cloud_name}/image/upload/{transformation_str}/v1/{template_to_use}.jpg"
 
         # Generate Preview URL (600x315) - scaled down version
