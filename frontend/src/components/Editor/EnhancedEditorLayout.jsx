@@ -103,51 +103,50 @@ export default function EnhancedEditorLayout() {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [formData.title, formData.content]);
 
-  // Load existing post
-  const loadPost = async () => {
-    try {
-      setLoading(true);
-      const post = await postsApi.getById(id);
-      
-      setFormData({
-        title: post.title || '',
-        slug: post.slug || '',
-        content: post.content || '',
-        excerpt: post.excerpt || '',
-        metaDescription: post.meta_description || '',
-        focusKeyword: post.focus_keyword || '',
-        featuredImage: post.featured_image_url ? {
-          url: post.featured_image_url,
-          alt: post.featured_image_alt || '',
-          storagePath: post.featured_image_path || null
-        } : null,
-        ogTitle: post.og_title || '',
-        ogDescription: post.og_description || '',
-        ogImageUrl: post.og_image_url || '',
-        twitterCardType: post.twitter_card_type || 'summary_large_image',
-        categoryId: post.category_id || null,
-        tags: post.tags || [],
-        canonicalUrl: post.canonical_url || '',
-        published: post.published || false,
-        scheduledAt: post.scheduled_at || null,
-        visibility: post.visibility || 'public',
-        password: null, // Don't load password for security
-        enableComments: post.enable_comments ?? true,
-        enableToc: post.enable_toc ?? false,
-      });
-    } catch (error) {
-      console.error('Failed to load post:', error);
-      showToast('Failed to load post. Please try again.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   // Load existing post if editing
   useEffect(() => {
-    if (id) {
-      loadPost();
-    }
+    if (!id) return;
+
+    const loadPost = async () => {
+      try {
+        setLoading(true);
+        const post = await postsApi.getById(id);
+        
+        setFormData({
+          title: post.title || '',
+          slug: post.slug || '',
+          content: post.content || '',
+          excerpt: post.excerpt || '',
+          metaDescription: post.meta_description || '',
+          focusKeyword: post.focus_keyword || '',
+          featuredImage: post.featured_image_url ? {
+            url: post.featured_image_url,
+            alt: post.featured_image_alt || '',
+            storagePath: post.featured_image_path || null
+          } : null,
+          ogTitle: post.og_title || '',
+          ogDescription: post.og_description || '',
+          ogImageUrl: post.og_image_url || '',
+          twitterCardType: post.twitter_card_type || 'summary_large_image',
+          categoryId: post.category_id || null,
+          tags: post.tags || [],
+          canonicalUrl: post.canonical_url || '',
+          published: post.published || false,
+          scheduledAt: post.scheduled_at || null,
+          visibility: post.visibility || 'public',
+          password: null, // Don't load password for security
+          enableComments: post.enable_comments ?? true,
+          enableToc: post.enable_toc ?? false,
+        });
+      } catch (error) {
+        console.error('Failed to load post:', error);
+        showToast('Failed to load post. Please try again.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadPost();
   }, [id]);
 
   const handleSave = async (publish = false) => {
