@@ -544,16 +544,35 @@ export default function TaxonomyManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Slug
-                  <span className="text-xs text-gray-500 ml-2">(optional - auto-generated from name)</span>
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Slug
+                    <span className="text-xs text-gray-500 ml-2">(optional - auto-generated from name)</span>
+                  </label>
+                  {isSlugManuallyEdited && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsSlugManuallyEdited(false);
+                        setFormData(prev => ({
+                          ...prev,
+                          slug: generateSlug(prev.name)
+                        }));
+                      }}
+                      className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+                    >
+                      Reset to auto
+                    </button>
+                  )}
+                </div>
                 <div className="relative">
                   <input
                     type="text"
                     value={formData.slug}
                     onChange={(e) => handleSlugChange(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm bg-gray-50"
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm ${
+                      isSlugManuallyEdited ? 'bg-white' : 'bg-gray-50'
+                    }`}
                     placeholder="leave empty for auto-generation"
                   />
                   {formData.slug && (
@@ -563,7 +582,10 @@ export default function TaxonomyManager() {
                   )}
                 </div>
                 <p className="text-xs text-gray-500 mt-1">
-                  Leave empty to auto-generate from name, or provide a custom slug.
+                  {isSlugManuallyEdited 
+                    ? '🔒 Manual mode - slug won\'t auto-update. Click "Reset to auto" to re-enable.'
+                    : '🔄 Auto mode - slug updates as you type the name.'
+                  }
                 </p>
               </div>
 
