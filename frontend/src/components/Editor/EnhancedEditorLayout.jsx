@@ -20,6 +20,7 @@ import DraftPanel from './AI/DraftPanel';
 // UI Components
 import PreviewModal from './PreviewModal';
 import DraftRestoreDialog from './DraftRestoreDialog';
+import ReadingTimeBadge from './ReadingTimeBadge';
 
 /**
  * EnhancedEditorLayout
@@ -341,23 +342,29 @@ export default function EnhancedEditorLayout() {
               
               {/* Auto-save Indicator */}
               {(formData.title || formData.content) && (
-                <div className="flex items-center gap-2 text-xs text-gray-500">
-                  {isSaving ? (
-                    <>
-                      <Clock className="w-3.5 h-3.5 animate-pulse text-blue-500" />
-                      <span>Saving...</span>
-                    </>
-                  ) : lastSaved ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-green-500" />
-                      <span>
-                        Saved {new Date(lastSaved).toLocaleTimeString([], { 
-                          hour: '2-digit', 
-                          minute: '2-digit' 
-                        })}
-                      </span>
-                    </>
-                  ) : null}
+                <div className="flex items-center gap-4">
+                  {/* Reading Time Badge */}
+                  <ReadingTimeBadge content={formData.content} />
+                  
+                  {/* Autosave Status */}
+                  <div className="flex items-center gap-2 text-xs text-gray-500">
+                    {isSaving ? (
+                      <>
+                        <Clock className="w-3.5 h-3.5 animate-pulse text-blue-500" />
+                        <span>Saving...</span>
+                      </>
+                    ) : lastSaved ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-green-500" />
+                        <span>
+                          Saved {new Date(lastSaved).toLocaleTimeString([], { 
+                            hour: '2-digit', 
+                            minute: '2-digit' 
+                          })}
+                        </span>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
               )}
             </div>
