@@ -82,6 +82,7 @@ export default function EnhancedEditorLayout() {
     
     // Organization
     categoryId: null,
+    category: null,
     tags: [],
     canonicalUrl: '',
     
@@ -211,6 +212,7 @@ export default function EnhancedEditorLayout() {
           ogImageUrl: post.og_image_url || '',
           twitterCardType: post.twitter_card_type || 'summary_large_image',
           categoryId: post.category_id || null,
+          category: post.categories || null,
           tags: post.tags || [],
           canonicalUrl: post.canonical_url || '',
           published: post.published || false,

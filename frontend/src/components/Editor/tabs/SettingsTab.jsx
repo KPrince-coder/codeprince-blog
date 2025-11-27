@@ -15,7 +15,7 @@ export default function SettingsTab({ formData, setFormData }) {
         {/* Category Selection */}
         <CategorySelector
           value={formData.categoryId}
-          onChange={(id) => setFormData({ ...formData, categoryId: id })}
+          onChange={(id, category) => setFormData({ ...formData, categoryId: id, category: category })}
         />
 
         {/* Tag Selection */}

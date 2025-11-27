@@ -82,9 +82,12 @@ class CloudinaryOGService:
         # 2. Category Badge - Modern design with vibrant color
         if category:
             cat_text = encode_text(category.upper()[:15])
-            # Single transformation string with all parameters
             transformation_parts.append(
-                f"l_text:Arial_26_bold:{cat_text},co_rgb:ffffff,b_rgb:667eea,bo_18px_solid_rgb:667eea,g_north_west,x_60,y_60"
+                f"l_text:Arial_26_bold:{cat_text},"
+                f"co_rgb:ffffff,"
+                f"b_rgb:667eea,"
+                f"bo_18px_solid_rgb:667eea,"
+                f"g_north_west,x_60,y_60"
             )
 
         # 3. Title - Large, bold with shadow for depth and readability
@@ -92,12 +95,18 @@ class CloudinaryOGService:
 
         # Black shadow for depth (offset down and right)
         transformation_parts.append(
-            f"l_text:Arial_76_bold:{title_text},co_rgb:000000,c_fit,w_1050,g_center,y_-18"
+            f"l_text:Arial_76_bold:{title_text},"
+            f"co_rgb:000000,"
+            f"c_fit,w_1050,"
+            f"g_center,y_-18"
         )
 
         # Main title in crisp white (offset up and left for 3D effect)
         transformation_parts.append(
-            f"l_text:Arial_76_bold:{title_text},co_rgb:ffffff,c_fit,w_1050,g_center,y_-22"
+            f"l_text:Arial_76_bold:{title_text},"
+            f"co_rgb:ffffff,"
+            f"c_fit,w_1050,"
+            f"g_center,y_-22"
         )
 
         # 4. Author name with elegant semi-transparent background
@@ -106,7 +115,11 @@ class CloudinaryOGService:
 
             # Dark semi-transparent background for readability
             transformation_parts.append(
-                f"l_text:Arial_30:{author_text},co_rgb:ffffff,b_rgb:000000,bo_22px_solid_rgb:000000dd,g_south_west,x_60,y_60"
+                f"l_text:Arial_30:{author_text},"
+                f"co_rgb:ffffff,"
+                f"b_rgb:000000,"
+                f"bo_22px_solid_rgb:000000dd,"
+                f"g_south_west,x_60,y_60"
             )
 
         # Join all parts
@@ -131,7 +144,11 @@ class CloudinaryOGService:
         if category:
             cat_text = encode_text(category.upper()[:15])
             preview_parts.append(
-                f"l_text:Arial_13_bold:{cat_text},co_rgb:ffffff,b_rgb:667eea,bo_9px_solid_rgb:667eea,g_north_west,x_30,y_30"
+                f"l_text:Arial_13_bold:{cat_text},"
+                f"co_rgb:ffffff,"
+                f"b_rgb:667eea,"
+                f"bo_9px_solid_rgb:667eea,"
+                f"g_north_west,x_30,y_30"
             )
 
         title_text = encode_text(title[:60])
@@ -141,13 +158,20 @@ class CloudinaryOGService:
         )
         # Main text
         preview_parts.append(
-            f"l_text:Arial_38_bold:{title_text},co_rgb:ffffff,c_fit,w_525,g_center,y_-11"
+            f"l_text:Arial_38_bold:{title_text},"
+            f"co_rgb:ffffff,"
+            f"c_fit,w_525,"
+            f"g_center,y_-11"
         )
 
         if author_name:
             author_text = encode_text(author_name[:40])
             preview_parts.append(
-                f"l_text:Arial_15:{author_text},co_rgb:ffffff,b_rgb:000000,bo_11px_solid_rgb:000000dd,g_south_west,x_30,y_30"
+                f"l_text:Arial_15:{author_text},"
+                f"co_rgb:ffffff,"
+                f"b_rgb:000000,"
+                f"bo_11px_solid_rgb:000000dd,"
+                f"g_south_west,x_30,y_30"
             )
 
         preview_transformation_str = "/".join(preview_parts)

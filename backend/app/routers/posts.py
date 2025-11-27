@@ -137,7 +137,7 @@ async def get_post(post_id: str, auth=Depends(get_optional_user)):
 
         result = (
             supabase.table("posts")
-            .select("*, profiles(full_name, avatar_url)")
+            .select("*, profiles(full_name, avatar_url), categories(id, name, slug)")
             .eq("id", post_id)
             .single()
             .execute()

@@ -58,7 +58,22 @@ export default function CategorySelector({ value, onChange, className = '' }) {
       </label>
       <select
         value={value || ''}
-        onChange={(e) => onChange(e.target.value || null)}
+        onChange={(e) => {
+          const id = e.target.value || null;
+          // Helper to find category in nested tree
+          const findCategory = (cats, targetId) => {
+            for (const cat of cats) {
+              if (cat.id === targetId) return cat;
+              if (cat.children) {
+                const found = findCategory(cat.children, targetId);
+                if (found) return found;
+              }
+            }
+            return null;
+          };
+          const category = id ? findCategory(categories, id) : null;
+          onChange(id, category);
+        }}
         className="w-full px-4 py-2 border border-gray-300 rounded-lg 
                    bg-white text-gray-900
                    focus:ring-2 focus:ring-blue-500 focus:border-transparent
