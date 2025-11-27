@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, AlertTriangle, RefreshCw } from 'lucide-react';
+import { agentsApi } from '../../../api/client';
 
 // Note: This component uses RefreshCw with animate-spin inline in a button
 // This is a different pattern from page/section loading states and doesn't need the Spinner component
@@ -10,12 +11,7 @@ export default function ReviewPanel({ content }) {
   const runReview = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8000/api/agents/review', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content })
-      });
-      const data = await response.json();
+      const data = await agentsApi.reviewContent(content);
       const result = JSON.parse(data.result.replace(/```json\n|\n```/g, ''));
       setReview(result);
     } catch (error) {

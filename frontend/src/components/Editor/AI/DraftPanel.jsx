@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { PenTool, List, Type, Sparkles, Copy, Check } from 'lucide-react';
+import { List, Type, Sparkles, Copy, Check } from 'lucide-react';
+import { agentsApi } from '../../../api/client';
 
 /**
  * DraftPanel Component
@@ -17,15 +18,10 @@ export default function DraftPanel({ onApply }) {
     setLoading(true);
     setResult(null);
     
-    const endpoint = mode === 'outline' ? 'create/outline' : 'create/titles';
-    
     try {
-      const response = await fetch(`http://localhost:8000/api/agents/${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic })
-      });
-      const data = await response.json();
+      const data = mode === 'outline' 
+        ? await agentsApi.createOutline(topic)
+        : await agentsApi.createTitles(topic);
       
       let parsed = data.result;
       try {

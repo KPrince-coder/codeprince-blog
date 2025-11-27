@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Search, CheckCircle, AlertCircle } from 'lucide-react';
+import { Search, AlertCircle } from 'lucide-react';
+import { agentsApi } from '../../../api/client';
 
 export default function SeoPanel({ content }) {
   const [loading, setLoading] = useState(false);
@@ -8,12 +9,7 @@ export default function SeoPanel({ content }) {
   const analyzeSeo = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8000/api/agents/seo/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content })
-      });
-      const data = await response.json();
+      const data = await agentsApi.analyzeSeo(content);
       // Parse the JSON string from the agent
       const result = JSON.parse(data.result.replace(/```json\n|\n```/g, ''));
       setAnalysis(result);
