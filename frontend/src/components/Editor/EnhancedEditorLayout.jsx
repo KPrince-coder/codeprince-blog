@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Save, Send, Eye, FileText, Settings, Sparkles, PanelRightClose, PanelRightOpen, ArrowLeft } from 'lucide-react';
+import { Save, Send, Eye, FileText, Settings, Sparkles, PanelRightClose, PanelRightOpen, ArrowLeft, Clock, Check } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { postsApi } from '../../api/client';
+import { useAutosave, loadDraft, clearDraft } from '../../hooks/useAutosave';
 
 // Tab Components
 import ContentTab from './tabs/ContentTab';
@@ -15,8 +16,9 @@ import SeoPanel from './AI/SeoPanel';
 import ReviewPanel from './AI/ReviewPanel';
 import DraftPanel from './AI/DraftPanel';
 
-// Preview Modal
+// UI Components
 import PreviewModal from './PreviewModal';
+import DraftRestoreDialog from './DraftRestoreDialog';
 
 /**
  * EnhancedEditorLayout
@@ -33,6 +35,8 @@ export default function EnhancedEditorLayout() {
   const [showAiSidebar, setShowAiSidebar] = useState(true);
   const [activeAgent, setActiveAgent] = useState('creator');
   const [showPreview, setShowPreview] = useState(false);
+  const [showDraftDialog, setShowDraftDialog] = useState(false);
+  const [savedDraft, setSavedDraft] = useState(null);
 
   const [formData, setFormData] = useState({
     // Core content
@@ -61,12 +65,12 @@ export default function EnhancedEditorLayout() {
     
     // Publishing
     published: false,
-    scheduledAt: null,
-    visibility: 'public',
-    password: null,
     enableComments: true,
     enableToc: false,
   });
+
+  // Autosave hook - saves formData to localStorage
+  const { lastSaved, isSaving } = useAutosave(formData);
 
   // SEO analysis state
   const [seoAnalysis, setSeoAnalysis] = useState({
@@ -75,13 +79,31 @@ export default function EnhancedEditorLayout() {
     suggestions: []
   });
 
-  // Load existing post if editing
+  // Check for saved draft on mount (only for new posts)
   useEffect(() => {
-    if (id) {
-      loadPost();
+    if (!id) {
+      const draft = loadDraft();
+      if (draft && (draft.title || draft.content)) {
+        setSavedDraft(draft);
+        setShowDraftDialog(true);
+      }
     }
   }, [id]);
 
+  // Warn before leaving if there are unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (formData.title || formData.content) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [formData.title, formData.content]);
+
+  // Load existing post
   const loadPost = async () => {
     try {
       setLoading(true);
@@ -120,6 +142,13 @@ export default function EnhancedEditorLayout() {
       setLoading(false);
     }
   };
+
+  // Load existing post if editing
+  useEffect(() => {
+    if (id) {
+      loadPost();
+    }
+  }, [id]);
 
   const handleSave = async (publish = false) => {
     try {
@@ -160,12 +189,44 @@ export default function EnhancedEditorLayout() {
         showToast(`Post ${publish ? 'published' : 'created'} successfully!`, 'success');
         navigate(`/admin/editor/${result.id}`);
       }
+      
+      // Clear draft from localStorage after successful save
+      if (publish) {
+        clearDraft();
+      }
     } catch (error) {
       console.error('Failed to save post:', error);
       showToast('Failed to save post. Please try again.', 'error');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleRestoreDraft = () => {
+    if (savedDraft) {
+      setFormData({
+        ...formData,
+        title: savedDraft.title || '',
+        slug: savedDraft.slug || '',
+        content: savedDraft.content || '',
+        excerpt: savedDraft.excerpt || '',
+        metaDescription: savedDraft.metaDescription || '',
+        focusKeyword: savedDraft.focusKeyword || '',
+        featuredImage: savedDraft.featuredImage || null,
+        ogTitle: savedDraft.ogTitle || '',
+        ogDescription: savedDraft.ogDescription || '',
+        categoryId: savedDraft.categoryId || null,
+        tags: savedDraft.tags || [],
+      });
+      showToast('Draft restored successfully!', 'success');
+    }
+    setShowDraftDialog(false);
+  };
+
+  const handleDiscardDraft = () => {
+    clearDraft();
+    setShowDraftDialog(false);
+    showToast('Draft discarded', 'info');
   };
 
   const handleDraftApply = (text) => {
@@ -209,6 +270,28 @@ export default function EnhancedEditorLayout() {
               <h1 className="text-xl font-semibold text-gray-900 truncate">
                 {id ? 'Edit Post' : 'New Post'}
               </h1>
+              
+              {/* Auto-save Indicator */}
+              {(formData.title || formData.content) && (
+                <div className="flex items-center gap-2 text-xs text-gray-500">
+                  {isSaving ? (
+                    <>
+                      <Clock className="w-3.5 h-3.5 animate-pulse text-blue-500" />
+                      <span>Saving...</span>
+                    </>
+                  ) : lastSaved ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-green-500" />
+                      <span>
+                        Saved {new Date(lastSaved).toLocaleTimeString([], { 
+                          hour: '2-digit', 
+                          minute: '2-digit' 
+                        })}
+                      </span>
+                    </>
+                  ) : null}
+                </div>
+              )}
             </div>
 
             {/* Actions */}
@@ -364,6 +447,14 @@ export default function EnhancedEditorLayout() {
         onClose={() => setShowPreview(false)}
         title={formData.title}
         content={formData.content}
+      />
+
+      {/* Draft Restoration Dialog */}
+      <DraftRestoreDialog
+        isOpen={showDraftDialog}
+        onRestore={handleRestoreDraft}
+        onDiscard={handleDiscardDraft}
+        draft={savedDraft}
       />
     </div>
   );

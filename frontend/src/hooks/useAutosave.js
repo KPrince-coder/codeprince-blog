@@ -1,11 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /**
- * Custom hook for auto-saving content to localStorage
- * with debouncing to avoid excessive saves
+ * Enhanced autosave hook for the blog editor
+ * Saves all form data to localStorage with debouncing
  */
-export function useAutosave(title, content, delay = 2000) {
+export function useAutosave(formData, delay = 3000) {
   const timeoutRef = useRef(null);
+  const [lastSaved, setLastSaved] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     // Clear existing timeout
@@ -13,16 +15,22 @@ export function useAutosave(title, content, delay = 2000) {
       clearTimeout(timeoutRef.current);
     }
 
+    // Only save if there's meaningful content
+    if (!formData.title && !formData.content) {
+      return;
+    }
+
+    setIsSaving(true);
+
     // Set new timeout for auto-save
     timeoutRef.current = setTimeout(() => {
-      if (title || content) {
-        const draft = {
-          title,
-          content,
-          lastSaved: new Date().toISOString(),
-        };
-        localStorage.setItem('blog-draft', JSON.stringify(draft));
-      }
+      const draft = {
+        ...formData,
+        lastSaved: new Date().toISOString(),
+      };
+      localStorage.setItem('blog-draft', JSON.stringify(draft));
+      setLastSaved(new Date());
+      setIsSaving(false);
     }, delay);
 
     // Cleanup on unmount
@@ -31,7 +39,9 @@ export function useAutosave(title, content, delay = 2000) {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [title, content, delay]);
+  }, [formData, delay]);
+
+  return { lastSaved, isSaving };
 }
 
 /**
