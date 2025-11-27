@@ -10,14 +10,17 @@ export default function OGImagePreview({
   title, 
   description, 
   imageUrl,
+  ogImageUrl,
   author = '',
   category = '',
   siteUrl = window.location.origin,
   className = '',
   onImageGenerated = null
 }) {
-  const [previewUrl, setPreviewUrl] = useState(imageUrl);
-  const [useAutoGenerate, setUseAutoGenerate] = useState(false);
+  // Initialize with saved OG image URL if available, otherwise use featured image
+  const [previewUrl, setPreviewUrl] = useState(ogImageUrl || imageUrl);
+  // Enable auto-generate if there's a saved OG image URL
+  const [useAutoGenerate, setUseAutoGenerate] = useState(!!ogImageUrl);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState(null);
   const [templates, setTemplates] = useState([]);
@@ -31,13 +34,19 @@ export default function OGImagePreview({
     loadTemplates();
   }, []);
 
+  // Update preview when relevant props change
   useEffect(() => {
-    if (useAutoGenerate && title) {
+    // If user manually toggled auto-generate on and there's a title, generate
+    if (useAutoGenerate && title && !ogImageUrl) {
       generateOGImage();
-    } else {
+    } else if (ogImageUrl) {
+      // If there's a saved OG image URL, always use it
+      setPreviewUrl(ogImageUrl);
+    } else if (!useAutoGenerate) {
+      // If auto-generate is off and no saved OG image, show featured image
       setPreviewUrl(imageUrl);
     }
-  }, [title, author, category, imageUrl, useAutoGenerate, selectedTemplate]);
+  }, [title, author, category, imageUrl, ogImageUrl, useAutoGenerate, selectedTemplate]);
 
   const loadTemplates = async () => {
     setLoadingTemplates(true);

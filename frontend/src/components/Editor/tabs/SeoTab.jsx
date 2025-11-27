@@ -230,6 +230,7 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
           title={formData.ogTitle || formData.title}
           description={formData.ogDescription || formData.metaDescription}
           imageUrl={formData.featuredImage?.url}
+          ogImageUrl={formData.ogImageUrl}
           author={userProfile?.full_name || ""}
           category={formData.category?.name || ""}
           onImageGenerated={(ogData) => {
