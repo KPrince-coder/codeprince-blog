@@ -39,19 +39,36 @@ def get_supabase_admin() -> Client:
     return create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY)
 
 
+def get_authed_supabase(access_token: str) -> Client:
+    """
+    Get Supabase client instance authenticated with user's JWT token.
+    This allows operations to respect Row-Level Security (RLS) policies.
+
+    Args:
+        access_token: User's JWT access token from Supabase Auth
+
+    Returns:
+        Authenticated Supabase client instance
+    """
+    supabase = create_client(settings.SUPABASE_URL, settings.SUPABASE_ANON_KEY)
+    # Set the auth header to include the user's token
+    supabase.auth.set_session(access_token, access_token)
+    return supabase
+
+
 async def get_current_user(
     credentials: Annotated[
         HTTPAuthorizationCredentials | None, Security(security)
     ] = None,
 ):
     """
-    Verify JWT token and return current authenticated user.
+    Verify JWT token and return current authenticated user with access token.
 
     Args:
         credentials: HTTP Bearer token credentials
 
     Returns:
-        User object from Supabase Auth
+        Tuple of (user response, access_token)
 
     Raises:
         HTTPException: 401 if token is invalid or missing
@@ -77,7 +94,8 @@ async def get_current_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-        return response
+        # Return both the user response and the access token
+        return {"user": response, "access_token": token}
 
     except HTTPException:
         # Re-raise HTTP exceptions as-is

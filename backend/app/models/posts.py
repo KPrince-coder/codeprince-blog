@@ -38,7 +38,9 @@ class PostCreate(BaseModel):
     slug: str | None = Field(
         None, max_length=255, description="URL slug (auto-generated if not provided)"
     )
-    content: str = Field(min_length=1, description="Post content in markdown")
+    content: str = Field(
+        default="", description="Post content in markdown (can be empty for drafts)"
+    )
     excerpt: str | None = Field(
         None,
         max_length=500,
@@ -130,7 +132,7 @@ class PostUpdate(BaseModel):
         None, min_length=1, max_length=200, description="Post title"
     )
     slug: str | None = Field(None, max_length=255, description="URL slug")
-    content: str | None = Field(None, min_length=1, description="Post content")
+    content: str | None = Field(None, description="Post content")
     excerpt: str | None = Field(None, max_length=500, description="Manual excerpt")
 
     # SEO & Metadata

@@ -4,34 +4,21 @@ Provides endpoints for post CRUD operations and bulk management
 """
 
 from fastapi import APIRouter, HTTPException, Depends, status
-from pydantic import BaseModel, Field, ConfigDict
-from app.middleware.auth import get_supabase, get_current_user, get_optional_user
-from app.models.posts import BulkPublishRequest, BulkDeleteRequest
+from app.middleware.auth import (
+    get_supabase,
+    get_current_user,
+    get_authed_supabase,
+    get_optional_user,
+)
+from app.models.posts import (
+    PostCreate,
+    PostUpdate,
+    BulkPublishRequest,
+    BulkDeleteRequest,
+)
 from app.models.base import SuccessResponse
 
 router = APIRouter()
-
-
-class PostCreate(BaseModel):
-    """Request model for creating a post"""
-
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    title: str = Field(min_length=1, max_length=200)
-    content: str
-    published: bool = False
-    image_url: str | None = None
-
-
-class PostUpdate(BaseModel):
-    """Request model for updating a post"""
-
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-    title: str | None = Field(None, min_length=1, max_length=200)
-    content: str | None = None
-    published: bool | None = None
-    image_url: str | None = None
 
 
 async def verify_admin_or_editor(user_id: str) -> bool:
@@ -123,12 +110,16 @@ async def get_posts(
 
 
 @router.get("/{post_id}")
-async def get_post(post_id: str):
+async def get_post(post_id: str, auth=Depends(get_optional_user)):
     """
     Get a single post by ID
+    Supports both authenticated and anonymous access:
+    - Authenticated: Can see own drafts + published posts
+    - Anonymous: Can only see published posts
 
     Args:
         post_id: Post ID
+        auth: Optional authenticated user
 
     Returns:
         dict: Post data with author information
@@ -138,7 +129,12 @@ async def get_post(post_id: str):
         HTTPException: 500 if database query fails
     """
     try:
-        supabase = get_supabase()
+        # Use authenticated client if user is logged in, otherwise use anon client
+        if auth and auth.get("access_token"):
+            supabase = get_authed_supabase(auth["access_token"])
+        else:
+            supabase = get_supabase()
+
         result = (
             supabase.table("posts")
             .select("*, profiles(full_name, avatar_url)")
@@ -165,13 +161,13 @@ async def get_post(post_id: str):
 
 
 @router.post("/")
-async def create_post(post: PostCreate, user=Depends(get_current_user)):
+async def create_post(post: PostCreate, auth=Depends(get_current_user)):
     """
-    Create a new post
+    Create a new post with enhanced fields
 
     Args:
         post: Post creation data
-        user: Authenticated user
+        auth: Authenticated user with access token
 
     Returns:
         dict: Created post data
@@ -181,20 +177,39 @@ async def create_post(post: PostCreate, user=Depends(get_current_user)):
         HTTPException: 500 if creation fails
     """
     try:
-        supabase = get_supabase()
-        user_id = user.user.id
+        # Get authenticated Supabase client to respect RLS policies
+        supabase = get_authed_supabase(auth["access_token"])
+        user_id = auth["user"].user.id
 
-        data = {
-            "title": post.title,
-            "content": post.content,
-            "published": post.published,
-            "image_url": post.image_url,
-            "author_id": user_id,
-            "status": "published" if post.published else "draft",
-        }
+        # Prepare data from enhanced model
+        data = post.model_dump(exclude_unset=True)
 
+        # Add system fields
+        data["author_id"] = user_id
+        # Note: 'published' field is already in the model, no need to convert to 'status'
+
+        # Remove empty slug - let database trigger generate it
+        # This prevents race conditions with autosave
+        if not data.get("slug") or not data["slug"].strip():
+            data.pop("slug", None)
+
+        # Map tag_ids to post_tags relationship (handled separately usually, but here we just insert post first)
+        # For now, we'll remove tag_ids from the post insert data as it's a relationship
+        tag_ids = data.pop("tag_ids", [])
+
+        # Insert post
         result = supabase.table("posts").insert(data).execute()
-        return result.data[0]
+        created_post = result.data[0]
+
+        # Handle tags if provided
+        if tag_ids:
+            post_tags = [
+                {"post_id": created_post["id"], "tag_id": tag_id} for tag_id in tag_ids
+            ]
+            if post_tags:
+                supabase.table("post_tags").insert(post_tags).execute()
+
+        return created_post
 
     except Exception as e:
         print(f"Error creating post: {e}")
@@ -205,14 +220,14 @@ async def create_post(post: PostCreate, user=Depends(get_current_user)):
 
 
 @router.put("/{post_id}")
-async def update_post(post_id: str, post: PostUpdate, user=Depends(get_current_user)):
+async def update_post(post_id: str, post: PostUpdate, auth=Depends(get_current_user)):
     """
     Update an existing post
 
     Args:
         post_id: Post ID
         post: Post update data
-        user: Authenticated user
+        auth: Authenticated user with access token
 
     Returns:
         dict: Updated post data
@@ -224,8 +239,9 @@ async def update_post(post_id: str, post: PostUpdate, user=Depends(get_current_u
         HTTPException: 500 if update fails
     """
     try:
-        supabase = get_supabase()
-        user_id = user.user.id
+        # Get authenticated Supabase client to respect RLS policies
+        supabase = get_authed_supabase(auth["access_token"])
+        user_id = auth["user"].user.id
 
         # Verify ownership or admin/editor role
         existing = (
@@ -252,11 +268,23 @@ async def update_post(post_id: str, post: PostUpdate, user=Depends(get_current_u
             )
 
         # Build update data
-        data = {k: v for k, v in post.model_dump().items() if v is not None}
+        data = post.model_dump(exclude_unset=True)
 
-        # Update status field if published is set
-        if "published" in data:
-            data["status"] = "published" if data["published"] else "draft"
+        # Note: 'published' field is already in the model, no need to convert to 'status'
+
+        # Handle tags if provided
+        if "tag_ids" in data:
+            tag_ids = data.pop("tag_ids")
+
+            # Delete existing tags
+            supabase.table("post_tags").delete().eq("post_id", post_id).execute()
+
+            # Insert new tags
+            if tag_ids:
+                post_tags = [
+                    {"post_id": post_id, "tag_id": tag_id} for tag_id in tag_ids
+                ]
+                supabase.table("post_tags").insert(post_tags).execute()
 
         result = supabase.table("posts").update(data).eq("id", post_id).execute()
         return result.data[0]
