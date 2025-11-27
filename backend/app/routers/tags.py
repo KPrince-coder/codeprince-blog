@@ -146,17 +146,21 @@ async def create_tag(
                 detail="Only authors, editors, and administrators can create tags",
             )
 
-        # Check if tag with same slug already exists
-        existing = supabase.table("tags").select("id").eq("slug", tag.slug).execute()
-
-        if existing.data:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=f"Tag with slug '{tag.slug}' already exists",
-            )
+        # Use admin client to bypass RLS (we already verified permissions above)
+        from app.middleware.auth import get_supabase_admin
+        supabase_admin = get_supabase_admin()
+        
+        # Check if tag with same slug already exists (only if slug provided)
+        if tag.slug:
+            existing = supabase_admin.table("tags").select("id").eq("slug", tag.slug).execute()
+            if existing.data:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Tag with slug '{tag.slug}' already exists",
+                )
 
         # Create tag
-        result = supabase.table("tags").insert(tag.model_dump()).execute()
+        result = supabase_admin.table("tags").insert(tag.model_dump(exclude_none=True)).execute()
 
         if not result.data:
             raise HTTPException(
@@ -194,9 +198,13 @@ async def update_tag(
                 detail="Only administrators can update tags",
             )
 
+        # Use admin client to bypass RLS
+        from app.middleware.auth import get_supabase_admin
+        supabase_admin = get_supabase_admin()
+        
         # Update tag
         result = (
-            supabase.table("tags").update(tag.model_dump()).eq("id", tag_id).execute()
+            supabase_admin.table("tags").update(tag.model_dump(exclude_none=True)).eq("id", tag_id).execute()
         )
 
         if not result.data:
@@ -234,8 +242,12 @@ async def delete_tag(
                 detail="Only administrators can delete tags",
             )
 
+        # Use admin client to bypass RLS
+        from app.middleware.auth import get_supabase_admin
+        supabase_admin = get_supabase_admin()
+        
         # Delete tag (post_tags will be deleted automatically due to CASCADE)
-        result = supabase.table("tags").delete().eq("id", tag_id).execute()
+        result = supabase_admin.table("tags").delete().eq("id", tag_id).execute()
 
         if not result.data:
             raise HTTPException(

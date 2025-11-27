@@ -121,7 +121,9 @@ async def create_category(
                     detail="Categories can only be nested 2 levels deep",
                 )
 
-        supabase = get_supabase()
+        # Use admin client to bypass RLS (we already verified permissions above)
+        from app.middleware.auth import get_supabase_admin
+        supabase = get_supabase_admin()
         result = (
             supabase.table("categories")
             .insert(category.model_dump(exclude_none=True))
@@ -159,7 +161,9 @@ async def update_category(
                 detail="Only administrators and editors can update categories",
             )
 
-        supabase = get_supabase()
+        # Use admin client to bypass RLS (we already verified permissions above)
+        from app.middleware.auth import get_supabase_admin
+        supabase = get_supabase_admin()
         existing = (
             supabase.table("categories")
             .select("id")
@@ -211,8 +215,12 @@ async def delete_category(category_id: str, current_user=Depends(get_current_use
                 detail="Only administrators can delete categories",
             )
 
+        # Use admin client to bypass RLS for checking subcategories and deleting
+        from app.middleware.auth import get_supabase_admin
+        supabase_admin = get_supabase_admin()
+        
         subcategories = (
-            supabase.table("categories")
+            supabase_admin.table("categories")
             .select("id", count="exact")
             .eq("parent_id", category_id)
             .execute()
@@ -224,7 +232,7 @@ async def delete_category(category_id: str, current_user=Depends(get_current_use
                 detail="Cannot delete category with subcategories",
             )
 
-        result = supabase.table("categories").delete().eq("id", category_id).execute()
+        result = supabase_admin.table("categories").delete().eq("id", category_id).execute()
 
         if not result.data:
             raise HTTPException(
