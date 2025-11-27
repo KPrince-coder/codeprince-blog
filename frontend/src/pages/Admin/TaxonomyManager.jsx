@@ -62,9 +62,16 @@ function SortableCategoryItem({ category, level = 0, onEdit, onDelete, canManage
           </div>
         )}
         <div className="flex items-center gap-2">
-          <FolderTree size={18} className="text-blue-600" />
+          <FolderTree size={18} className={level === 0 ? "text-blue-600" : "text-blue-400"} />
           <div>
-            <h4 className="font-medium text-gray-900">{category.name}</h4>
+            <div className="flex items-center gap-2">
+              <h4 className="font-medium text-gray-900">{category.name}</h4>
+              {level === 0 && category.children && category.children.length > 0 && (
+                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
+                  {category.children.length} sub
+                </span>
+              )}
+            </div>
             <p className="text-xs text-gray-500">/{category.slug}</p>
           </div>
         </div>
@@ -73,6 +80,19 @@ function SortableCategoryItem({ category, level = 0, onEdit, onDelete, canManage
       <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
         {canManage && (
           <>
+            {/* Show "Add Subcategory" button only for root categories */}
+            {level === 0 && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit({ parent_id: category.id, isSubcategory: true });
+                }}
+                className="p-1.5 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-md"
+                title="Add Subcategory"
+              >
+                <Plus size={16} />
+              </button>
+            )}
             <button
               onClick={() => onEdit(category)}
               className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-md"
@@ -110,7 +130,7 @@ export default function TaxonomyManager() {
   // Edit/Create State
   const [editingItem, setEditingItem] = useState(null); // { type: 'category'|'tag', data: ... }
   const [isCreating, setIsCreating] = useState(false);
-  const [formData, setFormData] = useState({ name: '', slug: '', description: '' });
+  const [formData, setFormData] = useState({ name: '', slug: '', description: '', parent_id: null });
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   
   // Search State
@@ -184,7 +204,8 @@ export default function TaxonomyManager() {
         name: formData.name.trim(),
         // Only include slug if user provided one, otherwise let database generate it
         ...(formData.slug && formData.slug.trim() && { slug: formData.slug.trim() }),
-        ...(formData.description && { description: formData.description.trim() })
+        ...(formData.description && { description: formData.description.trim() }),
+        ...(activeTab === 'categories' && formData.parent_id && { parent_id: formData.parent_id })
       };
       
       if (activeTab === 'categories') {
@@ -266,20 +287,24 @@ export default function TaxonomyManager() {
   };
 
   const openModal = (item = null) => {
-    setEditingItem(item);
+    // Check if this is a "create subcategory" action
+    const isCreatingSubcategory = item?.isSubcategory;
+    
+    setEditingItem(isCreatingSubcategory ? null : item);
     setFormData({
       name: item?.name || '',
       slug: item?.slug || '',
-      description: item?.description || ''
+      description: item?.description || '',
+      parent_id: isCreatingSubcategory ? item.parent_id : (item?.parent_id || null)
     });
-    setIsSlugManuallyEdited(!!item); // If editing, slug is already set
+    setIsSlugManuallyEdited(!!item && !isCreatingSubcategory); // If editing, slug is already set
     setIsCreating(true);
   };
 
   const closeModal = () => {
     setIsCreating(false);
     setEditingItem(null);
-    setFormData({ name: '', slug: '', description: '' });
+    setFormData({ name: '', slug: '', description: '', parent_id: null });
     setIsSlugManuallyEdited(false);
   };
 
@@ -507,15 +532,42 @@ export default function TaxonomyManager() {
               </div>
 
               {activeTab === 'categories' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                  <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none resize-none"
-                    rows={3}
-                  />
-                </div>
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Parent Category
+                      <span className="text-xs text-gray-500 ml-2">(optional - for subcategories)</span>
+                    </label>
+                    <select
+                      value={formData.parent_id || ''}
+                      onChange={(e) => setFormData({ ...formData, parent_id: e.target.value || null })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                    >
+                      <option value="">None (Top-level category)</option>
+                      {categories
+                        .filter(cat => !cat.parent_id && cat.id !== editingItem?.id)
+                        .map(cat => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </option>
+                        ))}
+                    </select>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Select a parent to create a subcategory. Max 2 levels deep.
+                    </p>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea
+                      value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none resize-none"
+                      rows={3}
+                      placeholder="Optional description for this category"
+                    />
+                  </div>
+                </>
               )}
 
               <div className="flex justify-end gap-3 pt-2">
