@@ -116,7 +116,7 @@ class CloudinaryOGService:
 
         # 4. Author name with minimalist styling
         if author_name:
-            author_text = encode_text(author_name[:40])
+            author_text = encode_text(f"By {author_name[:40]}")
 
             # Clean pill-shaped background
             transformation_parts.append(
@@ -179,7 +179,7 @@ class CloudinaryOGService:
         )
 
         if author_name:
-            author_text = encode_text(author_name[:40])
+            author_text = encode_text(f"By {author_name[:40]}")
             preview_parts.append(
                 f"l_text:Arial_15:{author_text},"
                 f"co_rgb:ffffff,"
