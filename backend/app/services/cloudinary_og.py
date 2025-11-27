@@ -4,9 +4,10 @@ Generates dynamic Open Graph images with text overlays, logos, and branding
 """
 
 import urllib.parse
+
 import cloudinary
-import cloudinary.uploader
 import cloudinary.api
+import cloudinary.uploader
 from cloudinary.utils import cloudinary_url
 
 
@@ -88,7 +89,8 @@ class CloudinaryOGService:
             transformation_parts.append(
                 f"l_text:Roboto_26_bold:{cat_text},"
                 f"co_rgb:ffffff,"
-                f"b_rgb:000000cc,"  # Dark semi-transparent background (80% opacity)
+                # Dark semi-transparent background (80% opacity)
+                f"b_rgb:000000cc,"
                 f"bo_12px_solid_rgb:000000cc,"  # Matching padding
                 f"g_north_west,x_60,y_60"
             )
@@ -138,12 +140,13 @@ class CloudinaryOGService:
             template_to_use = template if template else base_template
 
             # Ensure template has correct folder prefix if not present
+            # Templates are stored as og-templates/og-templates/name due to upload script
             if "/" not in template_to_use and not template_to_use.startswith(
                 "og-templates"
             ):
-                template_to_use = f"og-templates/{template_to_use}"
+                template_to_use = f"og-templates/og-templates/{template_to_use}"
 
-            full_url = f"https://res.cloudinary.com/{self.cloud_name}/image/upload/{transformation_str}/v1/{template_to_use}.jpg"
+            full_url = f"https://res.cloudinary.com/{self.cloud_name}/image/upload/{transformation_str}/{template_to_use}.jpg"
 
         # Generate Preview URL (600x315) - scaled down version
         preview_parts = []
@@ -190,7 +193,7 @@ class CloudinaryOGService:
         if featured_image_url:
             preview_url = f"https://res.cloudinary.com/{self.cloud_name}/image/fetch/{preview_transformation_str}/f_jpg/{encoded_url}"
         else:
-            preview_url = f"https://res.cloudinary.com/{self.cloud_name}/image/upload/{preview_transformation_str}/v1/{base_template}.jpg"
+            preview_url = f"https://res.cloudinary.com/{self.cloud_name}/image/upload/{preview_transformation_str}/{template_to_use}.jpg"
 
         return {
             "url": full_url,
