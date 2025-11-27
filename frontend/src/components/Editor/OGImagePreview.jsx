@@ -25,6 +25,7 @@ export default function OGImagePreview({
   const [selectedTemplate, setSelectedTemplate] = useState('modern-blue');
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [showTemplateSelector, setShowTemplateSelector] = useState(false);
+  const [selectedPlatform, setSelectedPlatform] = useState('facebook'); // facebook, twitter, linkedin
 
   // Load templates on mount
   useEffect(() => {
@@ -72,10 +73,13 @@ export default function OGImagePreview({
       console.log('OG Image generated:', response);
       setPreviewUrl(response.url);
       
-      // Notify parent component
+      // Notify parent component and save to formData
       if (onImageGenerated) {
         onImageGenerated(response);
       }
+      
+      // Important: Ensure the generated OG image is saved
+      // The parent component should handle saving to formData.ogImageUrl
     } catch (err) {
       console.error('Failed to generate OG image:', err);
       
@@ -295,19 +299,34 @@ export default function OGImagePreview({
       <div className="mt-4 flex gap-2">
         <button
           type="button"
-          className="flex-1 px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+          onClick={() => setSelectedPlatform('facebook')}
+          className={`flex-1 px-3 py-2 text-sm rounded-lg transition-colors ${
+            selectedPlatform === 'facebook'
+              ? 'bg-blue-600 text-white hover:bg-blue-700'
+              : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+          }`}
         >
           Facebook
         </button>
         <button
           type="button"
-          className="flex-1 px-3 py-2 text-sm bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+          onClick={() => setSelectedPlatform('twitter')}
+          className={`flex-1 px-3 py-2 text-sm rounded-lg transition-colors ${
+            selectedPlatform === 'twitter'
+              ? 'bg-sky-500 text-white hover:bg-sky-600'
+              : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+          }`}
         >
           Twitter
         </button>
         <button
           type="button"
-          className="flex-1 px-3 py-2 text-sm bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+          onClick={() => setSelectedPlatform('linkedin')}
+          className={`flex-1 px-3 py-2 text-sm rounded-lg transition-colors ${
+            selectedPlatform === 'linkedin'
+              ? 'bg-blue-700 text-white hover:bg-blue-800'
+              : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+          }`}
         >
           LinkedIn
         </button>
