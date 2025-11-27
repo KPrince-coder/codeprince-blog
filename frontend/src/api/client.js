@@ -4,6 +4,7 @@
  */
 
 import { supabase } from '../lib/supabase';
+import { ogImagesApi } from './ogImages';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -588,6 +589,11 @@ export const engagementApi = {
 export const getApiUrl = () => API_URL;
 
 /**
+ * Export OG Images API
+ */
+export { ogImagesApi } from './ogImages';
+
+/**
  * Default export for convenience
  */
 export default {
@@ -596,6 +602,7 @@ export default {
   storage: storageApi,
   users: usersApi,
   engagement: engagementApi,
+  ogImages: ogImagesApi,
   getApiUrl,
 };
 

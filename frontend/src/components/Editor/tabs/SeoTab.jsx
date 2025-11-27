@@ -8,7 +8,7 @@ import OGImagePreview from '../OGImagePreview';
  * SeoTab
  * SEO metadata and optimization tab with real-time scoring
  */
-export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnalysis }) {
+export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnalysis, userProfile }) {
   
   // Simulate SEO analysis (real implementation would call backend)
   useEffect(() => {
@@ -230,7 +230,12 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
           title={formData.ogTitle || formData.title}
           description={formData.ogDescription || formData.metaDescription}
           imageUrl={formData.featuredImage?.url}
-          author="Author Name" // TODO: Get from auth context
+          author={userProfile?.full_name || ""}
+          category={formData.category?.name || ""}
+          onImageGenerated={(ogData) => {
+            // Update form data with generated OG image URL
+            setFormData({ ...formData, ogImageUrl: ogData.url });
+          }}
         />
       </div>
 

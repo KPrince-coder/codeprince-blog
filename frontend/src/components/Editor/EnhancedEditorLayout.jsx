@@ -5,6 +5,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { postsApi } from '../../api/client';
 import { useAutosave, loadDraft, clearDraft } from '../../hooks/useAutosave';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../hooks/useAuth';
 
 // Tab Components
 import ContentTab from './tabs/ContentTab';
@@ -30,6 +31,7 @@ export default function EnhancedEditorLayout() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { profile } = useAuth(); // Get current user profile for author info
   
   const [activeTab, setActiveTab] = useState('content');
   const [loading, setLoading] = useState(false);
@@ -471,6 +473,7 @@ export default function EnhancedEditorLayout() {
                 setFormData={setFormData}
                 seoAnalysis={seoAnalysis}
                 setSeoAnalysis={setSeoAnalysis}
+                userProfile={profile}
               />
             )}
             {activeTab === 'settings' && (
