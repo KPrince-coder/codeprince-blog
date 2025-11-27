@@ -80,7 +80,7 @@ function App() {
         {/* Legacy route redirect */}
         <Route path="/editor" element={
           <ProtectedRoute>
-            <Editor />
+            <EnhancedEditorLayout />
           </ProtectedRoute>
         } />
       </Routes>
