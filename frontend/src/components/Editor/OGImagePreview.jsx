@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
-import { ExternalLink, RefreshCw, Loader2 } from 'lucide-react';
+import { ExternalLink, RefreshCw, Loader2, Share2, Globe } from 'lucide-react';
 import { ogImagesApi } from '../../api/ogImages';
 
 /**
  * OGImagePreview Component
- * Shows preview of how the post will appear when shared on social media
- * Generates OG images via backend API with proper text overlays
+ * Shows realistic platform-specific previews of how the post will appear when shared
  */
 export default function OGImagePreview({ 
   title, 
@@ -25,7 +24,7 @@ export default function OGImagePreview({
   const [selectedTemplate, setSelectedTemplate] = useState('modern-blue');
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [showTemplateSelector, setShowTemplateSelector] = useState(false);
-  const [selectedPlatform, setSelectedPlatform] = useState('facebook'); // facebook, twitter, linkedin
+  const [selectedPlatform, setSelectedPlatform] = useState('facebook');
 
   // Load templates on mount
   useEffect(() => {
@@ -67,36 +66,30 @@ export default function OGImagePreview({
         featured_image_url: imageUrl || undefined,
         author_name: author || undefined,
         category: category || undefined,
-        template: selectedTemplate, // Use selected template
+        template: selectedTemplate,
       });
 
       console.log('OG Image generated:', response);
       setPreviewUrl(response.url);
       
-      // Notify parent component and save to formData
       if (onImageGenerated) {
         onImageGenerated(response);
       }
-      
-      // Important: Ensure the generated OG image is saved
-      // The parent component should handle saving to formData.ogImageUrl
     } catch (err) {
       console.error('Failed to generate OG image:', err);
       
-      // If failed with featured image, try with template as fallback
       if (imageUrl) {
         setError('Featured image failed to load. Trying with template...');
         try {
           const fallbackResponse = await ogImagesApi.generate({
             title: title.substring(0, 60),
-            // Don't include featured_image_url
             author_name: author || undefined,
             category: category || undefined,
             template: selectedTemplate,
           });
           
           setPreviewUrl(fallbackResponse.url);
-          setError(null); // Clear error on success
+          setError(null);
           
           if (onImageGenerated) {
             onImageGenerated(fallbackResponse);
@@ -116,6 +109,317 @@ export default function OGImagePreview({
   const truncateText = (text, maxLength) => {
     if (!text) return '';
     return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
+  };
+
+  const siteDomain = siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+  // Platform-specific preview components
+  const FacebookPreview = () => (
+    <div className="border border-gray-300 rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow">
+      {/* User Info Bar (simulated) */}
+      <div className="p-3 border-b border-gray-200">
+        <div className="flex items-center gap-2">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+            <span className="text-white font-semibold text-sm">
+              {author ? author.charAt(0).toUpperCase() : 'A'}
+            </span>
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-gray-900">{author || 'Author Name'}</p>
+            <div className="flex items-center gap-1 text-xs text-gray-500">
+              <span>Just now</span>
+              <span>·</span>
+              <Globe size={12} />
+            </div>
+          </div>
+        </div>
+        <p className="mt-2 text-sm text-gray-800">Check out this article!</p>
+      </div>
+
+      {/* Link Preview Card */}
+      <div className="border-t border-gray-200">
+        {previewUrl && (
+          <div className="relative aspect-[1.91/1] bg-gray-100">
+            <img
+              src={previewUrl}
+              alt="Post preview"
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"%3E%3Crect fill="%23e5e7eb" width="1200" height="630"/%3E%3C/svg%3E';
+              }}
+            />
+          </div>
+        )}
+        <div className="p-3 bg-gray-50 border-t border-gray-200">
+          <p className="text-xs text-gray-500 uppercase mb-1">{siteDomain}</p>
+          <h4 className="text-base font-semibold text-gray-900 mb-1 line-clamp-2">
+            {title || 'Your Post Title'}
+          </h4>
+          <p className="text-sm text-gray-600 line-clamp-2">
+            {truncateText(description || 'Your meta description will appear here', 130)}
+          </p>
+        </div>
+      </div>
+
+      {/* Interaction Bar (simulated) */}
+      <div className="px-3 py-2 border-t border-gray-200 flex items-center justify-between text-xs text-gray-500">
+        <div className="flex items-center gap-4">
+          <button className="hover:underline">Like</button>
+          <button className="hover:underline">Comment</button>
+          <button className="hover:underline">Share</button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const TwitterPreview = () => (
+    <div className="border border-gray-200 rounded-2xl overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow">
+      {/* Tweet Header */}
+      <div className="p-4">
+        <div className="flex gap-3">
+          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-sky-400 to-sky-500 flex items-center justify-center flex-shrink-0">
+            <span className="text-white font-bold">
+              {author ? author.charAt(0).toUpperCase() : 'A'}
+            </span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1">
+              <p className="font-bold text-gray-900">{author || 'Author Name'}</p>
+              <svg className="w-4 h-4 text-sky-500" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484z"/>
+              </svg>
+              <span className="text-gray-500">@{(author || 'author').toLowerCase().replace(/\s+/g, '')}</span>
+              <span className="text-gray-500">· 1m</span>
+            </div>
+            <p className="text-[15px] text-gray-900 mt-1 mb-3">
+              Just published: {truncateText(title || 'Your Post Title', 80)} 
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Card Preview */}
+      {previewUrl && (
+        <div className="border border-gray-200 rounded-2xl overflow-hidden mx-4 mb-4">
+          <div className="relative aspect-[1.91/1] bg-gray-100">
+            <img
+              src={previewUrl}
+              alt="Post preview"
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"%3E%3Crect fill="%23e5e7eb" width="1200" height="630"/%3E%3C/svg%3E';
+              }}
+            />
+          </div>
+          <div className="p-3 border-t border-gray-200">
+            <p className="text-xs text-gray-500 mb-1">{siteDomain}</p>
+            <h4 className="text-[15px] font-semibold text-gray-900 line-clamp-2">
+              {title || 'Your Post Title'}
+            </h4>
+          </div>
+        </div>
+      )}
+
+      {/* Interaction Bar */}
+      <div className="px-4 py-2 flex items-center justify-between text-gray-500">
+        <div className="flex items-center gap-8">
+          <button className="flex items-center gap-2 hover:text-sky-500 transition-colors">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+          </button>
+          <button className="flex items-center gap-2 hover:text-green-500 transition-colors">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+          <button className="flex items-center gap-2 hover:text-red-500 transition-colors">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+          </button>
+          <button className="flex items-center gap-2 hover:text-sky-500 transition-colors">
+            <Share2 size={18} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const LinkedInPreview = () => (
+    <div className="border border-gray-300 rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow">
+      {/* User Info */}
+      <div className="p-4 border-b border-gray-200">
+        <div className="flex items-start gap-3">
+          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-700 to-blue-800 flex items-center justify-center flex-shrink-0">
+            <span className="text-white font-semibold">
+              {author ? author.charAt(0).toUpperCase() : 'A'}
+            </span>
+          </div>
+          <div className="flex-1">
+            <p className="font-semibold text-sm text-gray-900">{author || 'Author Name'}</p>
+            <p className="text-xs text-gray-600">Content Writer | Digital Marketing</p>
+            <p className="text-xs text-gray-500 mt-0.5">1m · 🌐</p>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-gray-800 leading-relaxed">
+          Excited to share my latest article on {category || 'this topic'}! 
+          {description && <span className="block mt-1 text-gray-600">{truncateText(description, 100)}</span>}
+        </p>
+      </div>
+
+      {/* Article Card */}
+      <div className="border-t border-gray-200">
+        {previewUrl && (
+          <div className="relative aspect-[1.91/1] bg-gray-100">
+            <img
+              src={previewUrl}
+              alt="Post preview"
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"%3E%3Crect fill="%23e5e7eb" width="1200" height="630"/%3E%3C/svg%3E';
+              }}
+            />
+          </div>
+        )}
+        <div className="p-3 bg-gray-50">
+          <h4 className="text-base font-semibold text-gray-900 mb-1 line-clamp-2">
+            {title || 'Your Post Title'}
+          </h4>
+          <p className="text-xs text-gray-500">{siteDomain}</p>
+        </div>
+      </div>
+
+      {/* Interaction Bar */}
+      <div className="px-4 py-2 border-t border-gray-200 flex items-center justify-between">
+        <div className="flex items-center gap-1 text-xs text-gray-600">
+          <div className="flex -space-x-2">
+            <div className="w-6 h-6 rounded-full bg-blue-500 border-2 border-white"></div>
+            <div className="w-6 h-6 rounded-full bg-green-500 border-2 border-white"></div>
+            <div className="w-6 h-6 rounded-full bg-orange-500 border-2 border-white"></div>
+          </div>
+          <span className="ml-1">42</span>
+        </div>
+        <div className="text-xs text-gray-500">3 comments</div>
+      </div>
+      <div className="px-2 pb-2 flex items-center justify-around border-t border-gray-200 pt-1">
+        <button className="flex items-center gap-1 px-3 py-2 hover:bg-gray-100 rounded text-gray-600 text-sm font-medium">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" />
+          </svg>
+          <span>Like</span>
+        </button>
+        <button className="flex items-center gap-1 px-3 py-2 hover:bg-gray-100 rounded text-gray-600 text-sm font-medium">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+          </svg>
+          <span>Comment</span>
+        </button>
+        <button className="flex items-center gap-1 px-3 py-2 hover:bg-gray-100 rounded text-gray-600 text-sm font-medium">
+          <Share2 size={18} />
+          <span>Share</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  const WhatsAppPreview = () => (
+    <div className="bg-[#e5ddd5] p-4 rounded-lg">
+      <div className="bg-white rounded-lg shadow-sm max-w-md">
+        <div className="p-3 border-b border-gray-200">
+          <p className="text-xs text-gray-500">{siteDomain}</p>
+        </div>
+        {previewUrl && (
+          <div className="relative aspect-[1.91/1] bg-gray-100">
+            <img
+              src={previewUrl}
+              alt="Post preview"
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"%3E%3Crect fill="%23e5e7eb" width="1200" height="630"/%3E%3C/svg%3E';
+              }}
+            />
+          </div>
+        )}
+        <div className="p-3">
+          <h4 className="text-sm font-semibold text-gray-900 mb-1 line-clamp-2">
+            {title || 'Your Post Title'}
+          </h4>
+          <p className="text-xs text-gray-600 line-clamp-2">
+            {truncateText(description || 'Your meta description', 100)}
+          </p>
+        </div>
+        <div className="px-3 pb-3">
+          <a href="#" className="text-xs text-[#25D366] hover:underline flex items-center gap-1">
+            <ExternalLink size={12} />
+            {siteDomain}
+          </a>
+        </div>
+      </div>
+      <p className="text-xs text-gray-600 mt-2 text-center">Preview in WhatsApp/Telegram</p>
+    </div>
+  );
+
+  const SlackPreview = () => (
+    <div className="border border-gray-300 rounded-lg overflow-hidden bg-white shadow-sm">
+      <div className="p-3 bg-gray-50 border-b border-gray-200">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center">
+            <span className="text-white font-bold text-xs">
+              {author ? author.charAt(0).toUpperCase() : 'A'}
+            </span>
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-gray-900">{author || 'Author Name'}</p>
+            <p className="text-xs text-gray-500">1:23 PM</p>
+          </div>
+        </div>
+        <p className="mt-2 text-sm text-gray-800">Check this out!</p>
+      </div>
+      
+      <div className="p-3 border-l-4 border-blue-500 bg-gray-50">
+        <div className="flex gap-3">
+          {previewUrl && (
+            <div className="w-20 h-20 flex-shrink-0 rounded overflow-hidden bg-gray-200">
+              <img
+                src={previewUrl}
+                alt="Post preview"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="80" height="80"%3E%3Crect fill="%23e5e7eb" width="80" height="80"/%3E%3C/svg%3E';
+                }}
+              />
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <h4 className="text-sm font-semibold text-blue-600 hover:underline mb-1 line-clamp-2">
+              {title || 'Your Post Title'}
+            </h4>
+            <p className="text-xs text-gray-600 line-clamp-2">
+              {truncateText(description || 'Your meta description', 100)}
+            </p>
+            <p className="text-xs text-gray-500 mt-1">{siteDomain}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderPlatformPreview = () => {
+    switch (selectedPlatform) {
+      case 'facebook':
+        return <FacebookPreview />;
+      case 'twitter':
+        return <TwitterPreview />;
+      case 'linkedin':
+        return <LinkedInPreview />;
+      case 'whatsapp':
+        return <WhatsAppPreview />;
+      case 'slack':
+        return <SlackPreview />;
+      default:
+        return <FacebookPreview />;
+    }
   };
 
   return (
@@ -168,11 +472,6 @@ export default function OGImagePreview({
       {error && (
         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
           <p className="text-sm text-red-600">{error}</p>
-          {imageUrl && (
-            <p className="text-xs text-red-500 mt-1">
-              Tip: If using a featured image, make sure it's publicly accessible. You can also try using a template instead.
-            </p>
-          )}
         </div>
       )}
 
@@ -255,55 +554,15 @@ export default function OGImagePreview({
         </div>
       )}
 
-      {/* Preview Card */}
-      <div className="border border-gray-300 rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
-        {/* OG Image */}
-        {previewUrl ? (
-          <div className="relative aspect-[1.91/1] bg-gray-200">
-            <img
-              src={previewUrl}
-              alt="Open Graph preview"
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                // Fallback to placeholder if image fails
-                e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"%3E%3Crect fill="%23ddd" width="1200" height="630"/%3E%3Ctext fill="%23666" font-family="Arial" font-size="40" x="50%25" y="50%25" text-anchor="middle" dominant-baseline="middle"%3ENo Image%3C/text%3E%3C/svg%3E';
-              }}
-            />
-            {useAutoGenerate && (
-              <div className="absolute top-2 right-2 px-2 py-1 bg-blue-600 text-white text-xs rounded">
-                Auto-generated
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="aspect-[1.91/1] bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-            <p className="text-white text-lg font-medium">Add a featured image or enable auto-generate</p>
-          </div>
-        )}
-
-        {/* Card Content */}
-        <div className="p-4 bg-white">
-          <div className="text-xs text-gray-500 uppercase mb-1">
-            {siteUrl.replace(/^https?:\/\//, '')}
-          </div>
-          <h4 className="text-base font-semibold text-gray-900 mb-1 line-clamp-2">
-            {truncateText(title || 'Your Post Title', 70)}
-          </h4>
-          <p className="text-sm text-gray-600 line-clamp-2">
-            {truncateText(description || 'Your meta description will appear here', 160)}
-          </p>
-        </div>
-      </div>
-
       {/* Platform Tabs */}
-      <div className="mt-4 flex gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setSelectedPlatform('facebook')}
-          className={`flex-1 px-3 py-2 text-sm rounded-lg transition-colors ${
+          className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             selectedPlatform === 'facebook'
-              ? 'bg-blue-600 text-white hover:bg-blue-700'
-              : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+              ? 'bg-blue-600 text-white shadow-md'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           }`}
         >
           Facebook
@@ -311,30 +570,57 @@ export default function OGImagePreview({
         <button
           type="button"
           onClick={() => setSelectedPlatform('twitter')}
-          className={`flex-1 px-3 py-2 text-sm rounded-lg transition-colors ${
+          className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             selectedPlatform === 'twitter'
-              ? 'bg-sky-500 text-white hover:bg-sky-600'
-              : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+              ? 'bg-sky-500 text-white shadow-md'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           }`}
         >
-          Twitter
+          𝕏 (Twitter)
         </button>
         <button
           type="button"
           onClick={() => setSelectedPlatform('linkedin')}
-          className={`flex-1 px-3 py-2 text-sm rounded-lg transition-colors ${
+          className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
             selectedPlatform === 'linkedin'
-              ? 'bg-blue-700 text-white hover:bg-blue-800'
-              : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+              ? 'bg-blue-700 text-white shadow-md'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           }`}
         >
           LinkedIn
         </button>
+        <button
+          type="button"
+          onClick={() => setSelectedPlatform('whatsapp')}
+          className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
+            selectedPlatform === 'whatsapp'
+              ? 'bg-[#25D366] text-white shadow-md'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+          }`}
+        >
+          WhatsApp
+        </button>
+        <button
+          type="button"
+          onClick={() => setSelectedPlatform('slack')}
+          className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${
+            selectedPlatform === 'slack'
+              ? 'bg-purple-600 text-white shadow-md'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+          }`}
+        >
+          Slack
+        </button>
+      </div>
+
+      {/* Platform Preview */}
+      <div className="mb-4">
+        {renderPlatformPreview()}
       </div>
 
       {/* Info */}
       {useAutoGenerate && (
-        <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+        <div className="p-3 bg-gray-50 rounded-lg">
           <p className="text-xs text-gray-600">
             <strong>Auto-generated OG images</strong> use your post's featured image or a template with title, category, and author overlays.
             {imageUrl ? (
