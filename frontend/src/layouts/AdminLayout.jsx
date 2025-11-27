@@ -177,7 +177,7 @@ export default function AdminLayout({ children }) {
 
               {/* Quick Actions */}
               <Link
-                to="/admin/posts/new"
+                to="/admin/editor/new"
                 className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-light transition-colors font-medium text-sm"
               >
                 + New Post

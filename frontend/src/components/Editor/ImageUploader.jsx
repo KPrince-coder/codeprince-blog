@@ -126,7 +126,7 @@ export default function ImageUploader({
 
   return (
     <div className={className}>
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      <label className="block text-sm font-medium text-gray-700 mb-2">
         Featured Image
       </label>
 
@@ -137,7 +137,7 @@ export default function ImageUploader({
             <img
               src={value.url}
               alt={value.alt || 'Featured image preview'}
-              className="w-full h-64 object-cover rounded-lg border border-gray-300 dark:border-gray-600"
+              className="w-full h-64 object-cover rounded-lg border border-gray-300"
             />
             <button
               type="button"
@@ -157,12 +157,12 @@ export default function ImageUploader({
               value={value.alt || ''}
               onChange={(e) => handleAltChange(e.target.value)}
               placeholder="Add alt text for accessibility and SEO..."
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg
-                       bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg
+                       bg-white text-gray-900
                        focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                       placeholder-gray-400 dark:placeholder-gray-500"
+                       placeholder-gray-400"
             />
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            <p className="mt-1 text-xs text-gray-500">
               Alt text helps with SEO and accessibility. Describe the image briefly.
             </p>
           </div>
@@ -181,8 +181,8 @@ export default function ImageUploader({
             className={`relative border-2 border-dashed rounded-lg p-8 text-center
                      transition-colors duration-200
                      ${dragActive
-                       ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                       : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
+                       ? 'border-blue-500 bg-blue-50'
+                       : 'border-gray-300 hover:border-gray-400'
                      }
                      ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
           >
@@ -198,15 +198,15 @@ export default function ImageUploader({
             {uploading ? (
               <div className="flex flex-col items-center">
                 <div className="animate-spin h-12 w-12 border-4 border-blue-500 border-t-transparent rounded-full mb-4" />
-                <p className="text-gray-600 dark:text-gray-400">Uploading...</p>
+                <p className="text-gray-600">Uploading...</p>
               </div>
             ) : (
               <>
                 <ImageIcon className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                <p className="text-gray-700 dark:text-gray-300 font-medium mb-2">
+                <p className="text-gray-700 font-medium mb-2">
                   Drop an image here, or click to browse
                 </p>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                <p className="text-sm text-gray-500 mb-4">
                   PNG, JPG, WebP, GIF up to {maxSize}MB
                 </p>
                 <button
@@ -228,7 +228,7 @@ export default function ImageUploader({
               <button
                 type="button"
                 onClick={() => setShowUrlInput(true)}
-                className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                className="text-sm text-blue-600 hover:underline"
               >
                 Or paste an image URL →
               </button>
@@ -240,8 +240,8 @@ export default function ImageUploader({
                   onChange={(e) => setUrlValue(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleUrlSubmit()}
                   placeholder="https://example.com/image.jpg"
-                  className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg
-                           bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg
+                           bg-white text-gray-900
                            focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
                 <button
@@ -257,8 +257,8 @@ export default function ImageUploader({
                     setShowUrlInput(false);
                     setUrlValue('');
                   }}
-                  className="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300
-                           rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600"
+                  className="px-4 py-2 bg-gray-200 text-gray-700
+                           rounded-lg hover:bg-gray-300"
                 >
                   Cancel
                 </button>
@@ -270,10 +270,10 @@ export default function ImageUploader({
 
       {/* Error Message */}
       {error && (
-        <div className="mt-3 flex items-start gap-2 p-3 bg-red-50 dark:bg-red-900/20
-                     border border-red-200 dark:border-red-800 rounded-lg">
-          <AlertCircle className="text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" size={16} />
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        <div className="mt-3 flex items-start gap-2 p-3 bg-red-50
+                     border border-red-200 rounded-lg">
+          <AlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={16} />
+          <p className="text-sm text-red-600">{error}</p>
         </div>
       )}
     </div>

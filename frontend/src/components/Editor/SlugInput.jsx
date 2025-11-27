@@ -81,14 +81,14 @@ export default function SlugInput({ title, value, onChange, postId = null, class
   return (
     <div className={className}>
       <div className="flex items-center justify-between mb-2">
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+        <label className="block text-sm font-medium text-gray-700">
           URL Slug
         </label>
         {isManual && (
           <button
             type="button"
             onClick={handleRegenerate}
-            className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+            className="text-sm text-blue-600 hover:underline"
           >
             Regenerate from title
           </button>
@@ -101,11 +101,11 @@ export default function SlugInput({ title, value, onChange, postId = null, class
           value={slugValue}
           onChange={(e) => handleManualChange(e.target.value)}
           placeholder="post-url-slug"
-          className={`w-full px-4 py-2 pr-10 border rounded-lg bg-white dark:bg-gray-800
-                     text-gray-900 dark:text-gray-100
+          className={`w-full px-4 py-2 pr-10 border rounded-lg bg-white
+                     text-gray-900
                      focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                     placeholder-gray-400 dark:placeholder-gray-500
-                     ${!isUnique ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'}`}
+                     placeholder-gray-400
+                     ${!isUnique ? 'border-red-500' : 'border-gray-300'}`}
         />
 
         {/* Status Icon */}
@@ -125,7 +125,7 @@ export default function SlugInput({ title, value, onChange, postId = null, class
       {/* Preview URL */}
       {slugValue && (
         <div className="mt-2 flex items-start gap-2">
-          <div className="text-sm text-gray-600 dark:text-gray-400 break-all">
+          <div className="text-sm text-gray-600 break-all">
             <span className="font-medium">URL:</span> {window.location.origin}/blog/{slugValue}
           </div>
         </div>
@@ -133,13 +133,13 @@ export default function SlugInput({ title, value, onChange, postId = null, class
 
       {/* Validation Messages */}
       {!isUnique && (
-        <div className="mt-2 flex items-start gap-2 text-red-600 dark:text-red-400 text-sm">
+        <div className="mt-2 flex items-start gap-2 text-red-600 text-sm">
           <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
           <span>This slug is already in use. Please choose a different one.</span>
         </div>
       )}
 
-      <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+      <p className="mt-2 text-sm text-gray-500">
         {isManual 
           ? 'Manually edited. Click "Regenerate" to auto-generate from title.'
           : 'Auto-generated from title. Edit to customize.'}

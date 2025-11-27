@@ -38,7 +38,7 @@ export default function MetaDescriptionInput({ value, onChange, focusKeyword, cl
 
   return (
     <div className={className}>
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      <label className="block text-sm font-medium text-gray-700 mb-2">
         Meta Description
       </label>
 
@@ -48,10 +48,10 @@ export default function MetaDescriptionInput({ value, onChange, focusKeyword, cl
         placeholder="Write a compelling description that summarizes your post in 150-160 characters..."
         rows={3}
         maxLength={maxChars}
-        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg
-                 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+        className="w-full px-4 py-3 border border-gray-300 rounded-lg
+                 bg-white text-gray-900
                  focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                 placeholder-gray-400 dark:placeholder-gray-500 resize-none"
+                 placeholder-gray-400 resize-none"
       />
 
       {/* Character Counter & Guidance */}
@@ -59,13 +59,13 @@ export default function MetaDescriptionInput({ value, onChange, focusKeyword, cl
         <div className={getCharCountColor()}>
           {getMessage()}
         </div>
-        <div className="text-gray-500 dark:text-gray-400">
+        <div className="text-gray-500">
           {charCount} / {maxChars}
         </div>
       </div>
 
       {/* Progress Bar */}
-      <div className="mt-2 w-full h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+      <div className="mt-2 w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
         <div
           className={`h-full transition-all duration-300 ${
             charCount >= optimalMin && charCount <= optimalMax
@@ -84,11 +84,11 @@ export default function MetaDescriptionInput({ value, onChange, focusKeyword, cl
       {focusKeyword && (
         <div className="mt-3 flex items-center gap-2">
           {containsKeyword ? (
-            <span className="text-sm text-green-600 dark:text-green-400">
+            <span className="text-sm text-green-600">
               ✓ Contains focus keyword "{focusKeyword}"
             </span>
           ) : (
-            <span className="text-sm text-yellow-600 dark:text-yellow-400">
+            <span className="text-sm text-yellow-600">
               ⚠️ Consider including focus keyword "{focusKeyword}"
             </span>
           )}
@@ -97,10 +97,10 @@ export default function MetaDescriptionInput({ value, onChange, focusKeyword, cl
 
       {/* SEO Tips */}
       <details className="mt-3">
-        <summary className="text-sm text-blue-600 dark:text-blue-400 cursor-pointer hover:underline">
+        <summary className="text-sm text-blue-600 cursor-pointer hover:underline">
           SEO Tips for Meta Descriptions
         </summary>
-        <ul className="mt-2 space-y-1 text-sm text-gray-600 dark:text-gray-400 pl-4">
+        <ul className="mt-2 space-y-1 text-sm text-gray-600 pl-4">
           <li>• Keep it between {optimalMin}-{optimalMax} characters</li>
           <li>• Include your focus keyword naturally</li>
           <li>• Write a compelling call-to-action</li>

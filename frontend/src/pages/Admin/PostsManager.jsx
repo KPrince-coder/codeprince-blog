@@ -181,7 +181,7 @@ export default function PostsManager() {
             <p className="text-gray-600 text-sm mt-1">Manage all blog posts</p>
           </div>
           <Link
-            to="/admin/posts/new"
+            to="/admin/editor/new"
             className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-light transition-colors"
           >
             <Plus className="w-5 h-5" />
@@ -351,7 +351,7 @@ export default function PostsManager() {
                       </Link>
                       {canEdit && (
                         <Link
-                          to={`/admin/posts/edit/${post.id}`}
+                          to={`/admin/editor/${post.id}`}
                           className="p-1 text-gray-600 hover:text-primary transition-colors"
                           title="Edit"
                         >
