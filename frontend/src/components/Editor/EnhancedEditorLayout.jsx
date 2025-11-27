@@ -241,14 +241,18 @@ export default function EnhancedEditorLayout() {
                 <button
                   type="button"
                   onClick={() => setShowAiSidebar(!showAiSidebar)}
-                  className={`p-2.5 rounded-lg transition-all duration-200 ${
+                  className={`p-2.5 rounded-lg transition-all duration-200 relative overflow-hidden ${
                     showAiSidebar 
-                      ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' 
+                      ? 'bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-500 text-white shadow-lg shadow-blue-300/50' 
                       : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
                   }`}
                   aria-label="Toggle AI Assistant"
                 >
-                  <Sparkles size={20} strokeWidth={2.5} />
+                  {/* Animated gradient overlay when active */}
+                  {showAiSidebar && (
+                    <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent animate-pulse" />
+                  )}
+                  <Sparkles size={20} strokeWidth={2.5} className="relative z-10" />
                 </button>
                 
                 {/* Tooltip */}
@@ -315,8 +319,8 @@ export default function EnhancedEditorLayout() {
                         animate-in slide-in-from-right duration-300">
             {/* Header with Gradient */}
             <div className="relative overflow-hidden">
-              <div className="absolute inset-0 bg-blue-600" />
-              <div className="absolute inset-0 bg-black/10" />
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600 via-cyan-500 to-blue-700" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
               <div className="relative p-5 border-b border-white/20">
                 <div className="flex items-center gap-3 mb-2">
                   <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
