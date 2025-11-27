@@ -126,6 +126,7 @@ export default function TaxonomyManager() {
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState([]);
   const [tags, setTags] = useState([]);
+  const [allTags, setAllTags] = useState([]); // Store all tags for client-side filtering
   
   // Edit/Create State
   const [editingItem, setEditingItem] = useState(null); // { type: 'category'|'tag', data: ... }
@@ -136,6 +137,7 @@ export default function TaxonomyManager() {
   
   // Search State
   const [tagSearch, setTagSearch] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
   
   // Confirmation State
   const [confirm, setConfirm] = useState({ show: false, title: '', message: '', onConfirm: null });
@@ -155,6 +157,17 @@ export default function TaxonomyManager() {
     fetchData();
   }, [activeTab]);
 
+  // Debounced search effect for tags
+  useEffect(() => {
+    if (activeTab !== 'tags') return;
+    
+    const timer = setTimeout(() => {
+      filterTags(tagSearch);
+    }, 300); // 300ms debounce
+    
+    return () => clearTimeout(timer);
+  }, [tagSearch, activeTab]);
+
   const fetchData = async () => {
     setLoading(true);
     try {
@@ -162,7 +175,9 @@ export default function TaxonomyManager() {
         const data = await categoriesApi.getAll(true);
         setCategories(data);
       } else {
-        const data = await tagsApi.getAll(tagSearch);
+        // Fetch all tags for client-side filtering
+        const data = await tagsApi.getAll('', 100); // Get up to 100 tags
+        setAllTags(data);
         setTags(data);
       }
     } catch (error) {
@@ -171,6 +186,29 @@ export default function TaxonomyManager() {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Client-side tag filtering for instant search
+  const filterTags = (searchTerm) => {
+    setIsSearching(true);
+    
+    if (!searchTerm.trim()) {
+      setTags(allTags);
+    } else {
+      const filtered = allTags.filter(tag => 
+        tag.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        tag.slug.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setTags(filtered);
+    }
+    
+    setIsSearching(false);
+  };
+
+  // Clear search
+  const clearSearch = () => {
+    setTagSearch('');
+    setTags(allTags);
   };
 
   // --- Category Handlers ---
@@ -471,15 +509,40 @@ export default function TaxonomyManager() {
 
         {/* Search (Tags only) */}
         {activeTab === 'tags' && (
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-            <input
-              type="text"
-              placeholder="Search tags..."
-              value={tagSearch}
-              onChange={(e) => setTagSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
+          <div className="flex items-center gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+              <input
+                type="text"
+                placeholder="Search tags by name or slug..."
+                value={tagSearch}
+                onChange={(e) => setTagSearch(e.target.value)}
+                className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              />
+              {tagSearch && (
+                <button
+                  onClick={clearSearch}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                  title="Clear search"
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </div>
+            {tagSearch && (
+              <div className="text-sm text-gray-600">
+                {isSearching ? (
+                  <span className="flex items-center gap-2">
+                    <Spinner size="sm" />
+                    Searching...
+                  </span>
+                ) : (
+                  <span>
+                    {tags.length} {tags.length === 1 ? 'result' : 'results'}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -502,7 +565,19 @@ export default function TaxonomyManager() {
             {activeTab === 'tags' && tags.length === 0 && (
               <div className="text-center py-12 text-gray-500">
                 <Tag size={48} className="mx-auto mb-4 opacity-20" />
-                <p>No tags found.</p>
+                {tagSearch ? (
+                  <>
+                    <p className="font-medium text-gray-700">No tags match "{tagSearch}"</p>
+                    <button
+                      onClick={clearSearch}
+                      className="mt-3 text-sm text-blue-600 hover:text-blue-700 font-medium"
+                    >
+                      Clear search
+                    </button>
+                  </>
+                ) : (
+                  <p>No tags found. Create one to get started.</p>
+                )}
               </div>
             )}
           </div>
