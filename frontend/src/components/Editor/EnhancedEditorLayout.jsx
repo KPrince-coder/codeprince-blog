@@ -236,19 +236,29 @@ export default function EnhancedEditorLayout() {
                 {saving ? 'Publishing...' : 'Publish'}
               </button>
 
-              {/* AI Sidebar Toggle */}
-              <button
-                type="button"
-                onClick={() => setShowAiSidebar(!showAiSidebar)}
-                className={`p-2 rounded-lg transition-colors ${
-                  showAiSidebar 
-                    ? 'bg-blue-100 text-blue-600' 
-                    : 'text-gray-500 hover:bg-gray-100'
-                }`}
-                title="Toggle AI Assistant"
-              >
-                {showAiSidebar ? <PanelRightOpen size={20} /> : <PanelRightClose size={20} />}
-              </button>
+              {/* AI Sidebar Toggle with Tooltip */}
+              <div className="relative group">
+                <button
+                  type="button"
+                  onClick={() => setShowAiSidebar(!showAiSidebar)}
+                  className={`p-2.5 rounded-lg transition-all duration-200 ${
+                    showAiSidebar 
+                      ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' 
+                      : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
+                  }`}
+                  aria-label="Toggle AI Assistant"
+                >
+                  <Sparkles size={20} strokeWidth={2.5} />
+                </button>
+                
+                {/* Tooltip */}
+                <div className="absolute right-0 top-full mt-2 px-3 py-2 bg-gray-900 text-white text-xs font-medium 
+                              rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 
+                              pointer-events-none whitespace-nowrap z-50">
+                  {showAiSidebar ? 'Hide' : 'Show'} AI Assistant
+                  <div className="absolute -top-1 right-4 w-2 h-2 bg-gray-900 transform rotate-45" />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -299,21 +309,34 @@ export default function EnhancedEditorLayout() {
           </div>
         </div>
 
-        {/* AI Sidebar */}
+        {/* AI Sidebar - Modern Glassmorphism Design */}
         {showAiSidebar && (
-          <div className="w-96 bg-white border-l border-gray-200 flex flex-col shadow-xl z-10">
-            <div className="p-4 border-b border-gray-200 bg-gradient-to-r from-blue-600 to-blue-500">
-              <h2 className="font-bold text-white mb-1 flex items-center gap-2">
-                <Sparkles size={18} />
-                AI Command Center
-              </h2>
-              <p className="text-xs text-blue-100">Your intelligent writing assistant</p>
+          <div className="w-80 lg:w-96 bg-white border-l border-gray-200 flex flex-col shadow-2xl z-10 
+                        animate-in slide-in-from-right duration-300">
+            {/* Header with Gradient */}
+            <div className="relative overflow-hidden">
+              <div className="absolute inset-0 bg-blue-600" />
+              <div className="absolute inset-0 bg-black/10" />
+              <div className="relative p-5 border-b border-white/20">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg">
+                    <Sparkles size={20} className="text-white" strokeWidth={2.5} />
+                  </div>
+                  <h2 className="font-bold text-white text-lg">
+                    AI Command Center
+                  </h2>
+                </div>
+                <p className="text-xs text-white/80 pl-11">
+                  Your intelligent writing assistant
+                </p>
+              </div>
             </div>
             
-            <div className="p-4 flex-1 overflow-y-auto">
+            {/* Content Area */}
+            <div className="p-5 flex-1 overflow-y-auto bg-gradient-to-b from-gray-50/50 to-white">
               <AgentSelector activeAgent={activeAgent} onSelect={setActiveAgent} />
               
-              <div className="mt-6">
+              <div className="mt-5">
                 {activeAgent === 'seo' && <SeoPanel content={formData.content} />}
                 {activeAgent === 'reviewer' && <ReviewPanel content={formData.content} />}
                 {activeAgent === 'creator' && <DraftPanel onApply={handleDraftApply} />}
