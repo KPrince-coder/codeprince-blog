@@ -13,6 +13,7 @@ import Analytics from './pages/Admin/Analytics';
 import PostsManager from './pages/Admin/PostsManager';
 import UsersManager from './pages/Admin/UsersManager';
 import Settings from './pages/Admin/Settings';
+import TaxonomyManager from './pages/Admin/TaxonomyManager';
 import { ProtectedRoute, RoleProtectedRoute } from './components/Auth/ProtectedRoute';
 
 
@@ -68,6 +69,14 @@ function App() {
           <ProtectedRoute>
             <RoleProtectedRoute requiredRole="admin">
               <UsersManager />
+            </RoleProtectedRoute>
+          </ProtectedRoute>
+        } />
+
+        <Route path="/admin/taxonomy" element={
+          <ProtectedRoute>
+            <RoleProtectedRoute requiredRole="author">
+              <TaxonomyManager />
             </RoleProtectedRoute>
           </ProtectedRoute>
         } />

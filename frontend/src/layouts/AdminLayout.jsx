@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, FileText, Users, Settings, LogOut,
-  Menu, X, Bell, User, ChevronDown, BarChart3
+  Menu, X, Bell, User, ChevronDown, BarChart3, FolderTree
 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
@@ -18,6 +18,7 @@ export default function AdminLayout({ children }) {
   const navigation = [
     { name: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
     { name: 'Posts', href: '/admin/posts', icon: FileText },
+    { name: 'Taxonomy', href: '/admin/taxonomy', icon: FolderTree, roleRequired: 'author' },
     { name: 'Analytics', href: '/admin/analytics', icon: BarChart3 }, // All authenticated users can see analytics
     { 
       name: 'Users', 

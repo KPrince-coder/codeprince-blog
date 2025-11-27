@@ -1,0 +1,494 @@
+import { useState, useEffect } from 'react';
+import { 
+  Tag, FolderTree, Plus, Edit2, Trash2, Save, X, 
+  MoreVertical, GripVertical, Search, AlertCircle 
+} from 'lucide-react';
+import { 
+  DndContext, 
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
+import AdminLayout from '../../layouts/AdminLayout';
+import { useAuth, usePermissions } from '../../hooks/useAuth';
+import { categoriesApi, tagsApi } from '../../api/categories-tags';
+import { useToast } from '../../contexts/ToastContext';
+import Spinner from '../../components/UI/Spinner';
+import ConfirmDialog from '../../components/UI/ConfirmDialog';
+
+/**
+ * Sortable Category Item Component
+ */
+function SortableCategoryItem({ category, level = 0, onEdit, onDelete, canManage }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+  } = useSortable({ id: category.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    marginLeft: `${level * 24}px`
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`
+        group flex items-center justify-between p-3 mb-2 bg-white 
+        border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all
+        ${level > 0 ? 'border-l-4 border-l-blue-500' : ''}
+      `}
+    >
+      <div className="flex items-center gap-3">
+        {canManage && (
+          <div {...attributes} {...listeners} className="cursor-grab text-gray-400 hover:text-gray-600">
+            <GripVertical size={16} />
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <FolderTree size={18} className="text-blue-600" />
+          <div>
+            <h4 className="font-medium text-gray-900">{category.name}</h4>
+            <p className="text-xs text-gray-500">/{category.slug}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        {canManage && (
+          <>
+            <button
+              onClick={() => onEdit(category)}
+              className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-md"
+              title="Edit"
+            >
+              <Edit2 size={16} />
+            </button>
+            <button
+              onClick={() => onDelete(category)}
+              className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-md"
+              title="Delete"
+            >
+              <Trash2 size={16} />
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * TaxonomyManager Component
+ */
+export default function TaxonomyManager() {
+  const { user } = useAuth();
+  const { role } = usePermissions();
+  const toast = useToast();
+  
+  const [activeTab, setActiveTab] = useState('categories'); // 'categories' | 'tags'
+  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState([]);
+  const [tags, setTags] = useState([]);
+  
+  // Edit/Create State
+  const [editingItem, setEditingItem] = useState(null); // { type: 'category'|'tag', data: ... }
+  const [isCreating, setIsCreating] = useState(false);
+  const [formData, setFormData] = useState({ name: '', slug: '', description: '' });
+  
+  // Search State
+  const [tagSearch, setTagSearch] = useState('');
+  
+  // Confirmation State
+  const [confirm, setConfirm] = useState({ show: false, title: '', message: '', onConfirm: null });
+
+  // Permissions
+  const canManageCategories = ['admin', 'editor'].includes(role);
+  const canManageTags = ['admin', 'editor', 'author'].includes(role);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  useEffect(() => {
+    fetchData();
+  }, [activeTab]);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      if (activeTab === 'categories') {
+        const data = await categoriesApi.getAll(true);
+        setCategories(data);
+      } else {
+        const data = await tagsApi.getAll(tagSearch);
+        setTags(data);
+      }
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      toast.error('Failed to load data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // --- Category Handlers ---
+
+  const handleDragEnd = async (event) => {
+    if (!canManageCategories) return;
+    
+    const { active, over } = event;
+    if (active.id !== over.id) {
+      // Note: This is a simplified reorder. 
+      // Real implementation needs to handle hierarchy updates in backend.
+      // For now, we just update local state to demonstrate UI.
+      setCategories((items) => {
+        const oldIndex = items.findIndex((i) => i.id === active.id);
+        const newIndex = items.findIndex((i) => i.id === over.id);
+        return arrayMove(items, oldIndex, newIndex);
+      });
+      
+      // TODO: Call backend to update order
+      toast.info('Reordering saved (simulated)');
+    }
+  };
+
+  // --- CRUD Handlers ---
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    try {
+      if (activeTab === 'categories') {
+        if (editingItem) {
+          await categoriesApi.update(editingItem.id, formData);
+          toast.success('Category updated');
+        } else {
+          await categoriesApi.create(formData);
+          toast.success('Category created');
+        }
+      } else {
+        if (editingItem) {
+          await tagsApi.update(editingItem.id, formData);
+          toast.success('Tag updated');
+        } else {
+          await tagsApi.create(formData);
+          toast.success('Tag created');
+        }
+      }
+      
+      closeModal();
+      fetchData();
+    } catch (error) {
+      console.error('Error saving:', error);
+      toast.error('Failed to save changes');
+    }
+  };
+
+  const handleDelete = (item, type) => {
+    setConfirm({
+      show: true,
+      title: `Delete ${type === 'category' ? 'Category' : 'Tag'}`,
+      message: `Are you sure you want to delete "${item.name}"?`,
+      onConfirm: async () => {
+        try {
+          if (type === 'category') {
+            await categoriesApi.delete(item.id);
+          } else {
+            await tagsApi.delete(item.id);
+          }
+          toast.success(`${type === 'category' ? 'Category' : 'Tag'} deleted`);
+          fetchData();
+        } catch (error) {
+          console.error('Error deleting:', error);
+          toast.error('Failed to delete item');
+        }
+      }
+    });
+  };
+
+  const openModal = (item = null) => {
+    setEditingItem(item);
+    setFormData({
+      name: item?.name || '',
+      slug: item?.slug || '',
+      description: item?.description || ''
+    });
+    setIsCreating(true);
+  };
+
+  const closeModal = () => {
+    setIsCreating(false);
+    setEditingItem(null);
+    setFormData({ name: '', slug: '', description: '' });
+  };
+
+  // --- Renderers ---
+
+  const renderCategories = () => {
+    // Flatten for sortable list (simplified for demo, real tree dnd is complex)
+    // We'll just show root categories as sortable for now
+    return (
+      <DndContext 
+        sensors={sensors} 
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+      >
+        <SortableContext 
+          items={categories.map(c => c.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          <div className="space-y-2">
+            {categories.map(cat => (
+              <div key={cat.id}>
+                <SortableCategoryItem 
+                  category={cat} 
+                  onEdit={() => openModal(cat)}
+                  onDelete={() => handleDelete(cat, 'category')}
+                  canManage={canManageCategories}
+                />
+                {/* Render children recursively (non-sortable for now) */}
+                {cat.children?.map(child => (
+                  <SortableCategoryItem 
+                    key={child.id} 
+                    category={child} 
+                    level={1}
+                    onEdit={() => openModal(child)}
+                    onDelete={() => handleDelete(child, 'category')}
+                    canManage={canManageCategories}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </SortableContext>
+      </DndContext>
+    );
+  };
+
+  const renderTags = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {tags.map(tag => (
+        <div 
+          key={tag.id}
+          className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm hover:shadow-md transition-all flex justify-between items-start"
+        >
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Tag size={16} className="text-blue-500" />
+              <h4 className="font-medium text-gray-900">{tag.name}</h4>
+            </div>
+            <p className="text-xs text-gray-500 font-mono bg-gray-100 px-2 py-0.5 rounded inline-block">
+              {tag.slug}
+            </p>
+          </div>
+          
+          {canManageTags && (
+            <div className="flex gap-1">
+              <button 
+                onClick={() => openModal(tag)}
+                className="p-1.5 text-gray-400 hover:text-blue-600 rounded-md hover:bg-blue-50"
+              >
+                <Edit2 size={14} />
+              </button>
+              <button 
+                onClick={() => handleDelete(tag, 'tag')}
+                className="p-1.5 text-gray-400 hover:text-red-600 rounded-md hover:bg-red-50"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <AdminLayout>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">Taxonomy Manager</h2>
+            <p className="text-gray-600 text-sm mt-1">
+              Manage your content structure and organization
+            </p>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            <div className="bg-white p-1 rounded-lg border border-gray-200 flex">
+              <button
+                onClick={() => setActiveTab('categories')}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  activeTab === 'categories' 
+                    ? 'bg-blue-50 text-blue-700' 
+                    : 'text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                Categories
+              </button>
+              <button
+                onClick={() => setActiveTab('tags')}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  activeTab === 'tags' 
+                    ? 'bg-blue-50 text-blue-700' 
+                    : 'text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                Tags
+              </button>
+            </div>
+            
+            {((activeTab === 'categories' && canManageCategories) || 
+              (activeTab === 'tags' && canManageTags)) && (
+              <button
+                onClick={() => openModal()}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+              >
+                <Plus size={18} />
+                <span className="hidden sm:inline">Add New</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Search (Tags only) */}
+        {activeTab === 'tags' && (
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <input
+              type="text"
+              placeholder="Search tags..."
+              value={tagSearch}
+              onChange={(e) => setTagSearch(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+        )}
+
+        {/* Content Area */}
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <Spinner size="lg" />
+          </div>
+        ) : (
+          <div className="bg-gray-50 rounded-xl p-6 min-h-[400px]">
+            {activeTab === 'categories' ? renderCategories() : renderTags()}
+            
+            {/* Empty States */}
+            {activeTab === 'categories' && categories.length === 0 && (
+              <div className="text-center py-12 text-gray-500">
+                <FolderTree size={48} className="mx-auto mb-4 opacity-20" />
+                <p>No categories found. Create one to get started.</p>
+              </div>
+            )}
+            {activeTab === 'tags' && tags.length === 0 && (
+              <div className="text-center py-12 text-gray-500">
+                <Tag size={48} className="mx-auto mb-4 opacity-20" />
+                <p>No tags found.</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Create/Edit Modal */}
+      {isCreating && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center justify-between p-4 border-b border-gray-100">
+              <h3 className="text-lg font-semibold text-gray-900">
+                {editingItem ? 'Edit' : 'Create'} {activeTab === 'categories' ? 'Category' : 'Tag'}
+              </h3>
+              <button onClick={closeModal} className="text-gray-400 hover:text-gray-600">
+                <X size={20} />
+              </button>
+            </div>
+            
+            <form onSubmit={handleSave} className="p-4 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                  required
+                  autoFocus
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
+                <input
+                  type="text"
+                  value={formData.slug}
+                  onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm"
+                  placeholder="auto-generated"
+                />
+              </div>
+
+              {activeTab === 'categories' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                  <textarea
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none resize-none"
+                    rows={3}
+                  />
+                </div>
+              )}
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium flex items-center gap-2"
+                >
+                  <Save size={18} />
+                  Save
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={confirm.show}
+        onClose={() => setConfirm({ ...confirm, show: false })}
+        onConfirm={confirm.onConfirm}
+        title={confirm.title}
+        message={confirm.message}
+        type="warning"
+      />
+    </AdminLayout>
+  );
+}
