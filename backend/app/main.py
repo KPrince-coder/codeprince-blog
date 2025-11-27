@@ -9,6 +9,7 @@ from app.routers import (
     auth,
     categories,
     tags,
+    og_images,
 )
 from app.middleware import setup_cors, setup_logging
 
@@ -28,6 +29,7 @@ app.include_router(users.router, prefix="/api/users", tags=["Users"])
 app.include_router(dashboard.router, prefix="/api/dashboard", tags=["Dashboard"])
 app.include_router(analytics.router, prefix="/api/analytics", tags=["Analytics"])
 app.include_router(agents.router, prefix="/api/agents", tags=["AI Agents"])
+app.include_router(og_images.router, prefix="/api/og-images", tags=["OG Images"])
 
 
 @app.get("/")

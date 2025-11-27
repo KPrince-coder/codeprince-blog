@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     # Frontend URLs
     FRONTEND_URL: str = "http://localhost:5173"  # Change to production URL in production
     
+    # Cloudinary Configuration (for OG image generation)
+    CLOUDINARY_CLOUD_NAME: str | None = None
+    CLOUDINARY_API_KEY: str | None = None
+    CLOUDINARY_API_SECRET: str | None = None
+    CLOUDINARY_BASE_TEMPLATE: str = "modern-blue"  # Default OG template (fallback)
+    
     # Email Service (Gmail SMTP)
     SMTP_HOST: str = "smtp.gmail.com"
     SMTP_PORT: int = 465
