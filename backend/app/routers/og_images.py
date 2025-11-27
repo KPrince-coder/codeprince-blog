@@ -3,13 +3,14 @@ OG Image Generation Router
 Endpoints for generating and managing Open Graph images
 """
 
-from fastapi import APIRouter, HTTPException, status, UploadFile, File, Depends
-from app.models.og_images import OGImageRequest, OGImageResponse, TemplateInfo
-from app.services.cloudinary_og import get_og_service
+import os
+import tempfile
+
 from app.config import settings
 from app.middleware.auth import get_current_user
-import tempfile
-import os
+from app.models.og_images import OGImageRequest, OGImageResponse, TemplateInfo
+from app.services.cloudinary_og import get_og_service
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
 router = APIRouter()
 
@@ -55,7 +56,8 @@ async def generate_og_image(request: OGImageRequest):
             else None,
             base_template=settings.CLOUDINARY_BASE_TEMPLATE,
             author_name=request.author_name,
-            author_avatar=str(request.author_avatar) if request.author_avatar else None,
+            author_avatar=str(
+                request.author_avatar) if request.author_avatar else None,
             category=request.category,
         )
 

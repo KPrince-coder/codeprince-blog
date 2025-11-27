@@ -80,45 +80,46 @@ class CloudinaryOGService:
         transformation_parts.append("e_sharpen:80")
 
         # 2. Category Badge - Modern design with vibrant color
+        # 2. Category Badge - Premium "Dark Glass" Design
         if category:
-            cat_text = encode_text(category.upper()[:15])
+            cat_text = encode_text(category.upper()[:20])
             transformation_parts.append(
-                f"l_text:Arial_26_bold:{cat_text},"
+                f"l_text:Roboto_26_bold:{cat_text},"
                 f"co_rgb:ffffff,"
-                f"b_rgb:667eea,"
-                f"bo_18px_solid_rgb:667eea,"
+                f"b_rgb:000000cc,"  # Dark semi-transparent background (80% opacity)
+                f"bo_12px_solid_rgb:000000cc,"  # Matching padding
                 f"g_north_west,x_60,y_60"
             )
 
-        # 3. Title - Large, bold with shadow for depth and readability
-        title_text = encode_text(title[:60])
+        # 3. Title - Modern & Clean Typography
+        title_text = encode_text(title[:70])
 
-        # Black shadow for depth (offset down and right)
+        # Subtle drop shadow for depth
         transformation_parts.append(
-            f"l_text:Arial_76_bold:{title_text},"
-            f"co_rgb:000000,"
+            f"l_text:Roboto_74_bold:{title_text},"
+            f"co_rgb:00000080,"  # Soft shadow
             f"c_fit,w_1050,"
-            f"g_center,y_-18"
+            f"g_center,y_-15"
         )
 
-        # Main title in crisp white (offset up and left for 3D effect)
+        # Main title in crisp white
         transformation_parts.append(
-            f"l_text:Arial_76_bold:{title_text},"
+            f"l_text:Roboto_74_bold:{title_text},"
             f"co_rgb:ffffff,"
             f"c_fit,w_1050,"
-            f"g_center,y_-22"
+            f"g_center,y_-20"
         )
 
-        # 4. Author name with elegant semi-transparent background
+        # 4. Author name with minimalist styling
         if author_name:
             author_text = encode_text(author_name[:40])
 
-            # Dark semi-transparent background for readability
+            # Clean pill-shaped background
             transformation_parts.append(
-                f"l_text:Arial_30:{author_text},"
+                f"l_text:Roboto_24_medium:{author_text},"
                 f"co_rgb:ffffff,"
-                f"b_rgb:000000,"
-                f"bo_22px_solid_rgb:000000dd,"
+                f"b_rgb:000000aa,"  # Semi-transparent black
+                f"bo_15px_solid_rgb:000000aa,"
                 f"g_south_west,x_60,y_60"
             )
 
