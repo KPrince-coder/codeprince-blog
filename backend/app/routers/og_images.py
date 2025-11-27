@@ -56,9 +56,9 @@ async def generate_og_image(request: OGImageRequest):
             else None,
             base_template=settings.CLOUDINARY_BASE_TEMPLATE,
             author_name=request.author_name,
-            author_avatar=str(
-                request.author_avatar) if request.author_avatar else None,
+            author_avatar=str(request.author_avatar) if request.author_avatar else None,
             category=request.category,
+            template=request.template,
         )
 
         return OGImageResponse(**result)

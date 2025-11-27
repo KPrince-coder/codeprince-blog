@@ -36,6 +36,7 @@ class CloudinaryOGService:
         author_avatar: str | None = None,
         category: str | None = None,
         logo_url: str | None = None,
+        template: str | None = None,
     ) -> dict:
         """
         Generate OG image URL with dynamic overlays
@@ -48,6 +49,7 @@ class CloudinaryOGService:
             author_avatar: URL of author avatar
             category: Post category for badge
             logo_url: Custom logo URL (not used - kept for backward compatibility)
+            template: Specific template to use (overrides base_template)
 
         Returns:
             dict: {
@@ -132,8 +134,9 @@ class CloudinaryOGService:
             encoded_url = urllib.parse.quote(featured_image_url, safe="")
             full_url = f"https://res.cloudinary.com/{self.cloud_name}/image/fetch/{transformation_str}/f_jpg/{encoded_url}"
         else:
-            # For Cloudinary templates
-            full_url = f"https://res.cloudinary.com/{self.cloud_name}/image/upload/{transformation_str}/v1/{base_template}.jpg"
+            # For Cloudinary templates - use provided template or fallback to default
+            template_to_use = template if template else base_template
+            full_url = f"https://res.cloudinary.com/{self.cloud_name}/image/upload/{transformation_str}/v1/{template_to_use}.jpg"
 
         # Generate Preview URL (600x315) - scaled down version
         preview_parts = []
