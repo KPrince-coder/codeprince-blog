@@ -138,7 +138,7 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
       <div className="lg:col-span-2 space-y-6">
         {/* Focus Keyword */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-900 mb-2">
             Focus Keyword
           </label>
           <input
@@ -165,7 +165,7 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
 
         {/* Open Graph Title */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-900 mb-2">
             Open Graph Title (Optional)
           </label>
           <input
@@ -186,7 +186,7 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
 
         {/* Open Graph Description */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-900 mb-2">
             Open Graph Description (Optional)
           </label>
           <textarea
@@ -207,7 +207,7 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
 
         {/* Canonical URL */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-900 mb-2">
             Canonical URL (Optional)
           </label>
           <input
