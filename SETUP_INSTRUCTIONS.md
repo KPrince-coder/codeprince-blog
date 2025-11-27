@@ -36,12 +36,12 @@ APP_NAME="Professional AI Blog"
 DEBUG=True
 
 # Supabase Configuration
-SUPABASE_URL="https://jsnzosfcrbdhyjiskcnb.supabase.co"
-SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-SUPABASE_SERVICE_ROLE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+SUPABASE_URL="https://<ID>.supabase.co"
+SUPABASE_ANON_KEY="..."
+SUPABASE_SERVICE_ROLE_KEY="..."
 
 # AI Configuration
-GEMINI_API_KEY="AIzaSyCjfl07CovsWVyRfuPqgiKlL8325JX4t5U"
+GEMINI_API_KEY=""
 ```
 
 ⚠️ **Security Note**: The service role key bypasses Row Level Security. Never expose it to the frontend or commit it to version control!
@@ -200,7 +200,7 @@ Before deploying to production:
 
 ## Architecture
 
-```
+```text
 Frontend (React + Supabase Client)
     ↓ (anon key - public operations)
 Supabase (Auth + Database)
