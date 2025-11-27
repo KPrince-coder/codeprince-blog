@@ -111,6 +111,7 @@ export default function TaxonomyManager() {
   const [editingItem, setEditingItem] = useState(null); // { type: 'category'|'tag', data: ... }
   const [isCreating, setIsCreating] = useState(false);
   const [formData, setFormData] = useState({ name: '', slug: '', description: '' });
+  const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   
   // Search State
   const [tagSearch, setTagSearch] = useState('');
@@ -176,21 +177,30 @@ export default function TaxonomyManager() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    
     try {
+      // Prepare data - slug is optional (database will auto-generate if empty)
+      const dataToSend = {
+        name: formData.name.trim(),
+        // Only include slug if user provided one, otherwise let database generate it
+        ...(formData.slug && formData.slug.trim() && { slug: formData.slug.trim() }),
+        ...(formData.description && { description: formData.description.trim() })
+      };
+      
       if (activeTab === 'categories') {
         if (editingItem) {
-          await categoriesApi.update(editingItem.id, formData);
+          await categoriesApi.update(editingItem.id, dataToSend);
           toast.success('Category updated');
         } else {
-          await categoriesApi.create(formData);
+          await categoriesApi.create(dataToSend);
           toast.success('Category created');
         }
       } else {
         if (editingItem) {
-          await tagsApi.update(editingItem.id, formData);
+          await tagsApi.update(editingItem.id, dataToSend);
           toast.success('Tag updated');
         } else {
-          await tagsApi.create(formData);
+          await tagsApi.create(dataToSend);
           toast.success('Tag created');
         }
       }
@@ -225,6 +235,36 @@ export default function TaxonomyManager() {
     });
   };
 
+  // Slug generation utility
+  const generateSlug = (text) => {
+    return text
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, '') // Remove special characters
+      .replace(/\s+/g, '-') // Replace spaces with hyphens
+      .replace(/-+/g, '-') // Replace multiple hyphens with single hyphen
+      .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
+  };
+
+  // Handle name change with auto-slug generation
+  const handleNameChange = (newName) => {
+    setFormData(prev => ({
+      ...prev,
+      name: newName,
+      // Auto-generate slug only if user hasn't manually edited it
+      slug: isSlugManuallyEdited ? prev.slug : generateSlug(newName)
+    }));
+  };
+
+  // Handle manual slug edit
+  const handleSlugChange = (newSlug) => {
+    setIsSlugManuallyEdited(true);
+    setFormData(prev => ({
+      ...prev,
+      slug: generateSlug(newSlug)
+    }));
+  };
+
   const openModal = (item = null) => {
     setEditingItem(item);
     setFormData({
@@ -232,6 +272,7 @@ export default function TaxonomyManager() {
       slug: item?.slug || '',
       description: item?.description || ''
     });
+    setIsSlugManuallyEdited(!!item); // If editing, slug is already set
     setIsCreating(true);
   };
 
@@ -239,6 +280,7 @@ export default function TaxonomyManager() {
     setIsCreating(false);
     setEditingItem(null);
     setFormData({ name: '', slug: '', description: '' });
+    setIsSlugManuallyEdited(false);
   };
 
   // --- Renderers ---
@@ -426,26 +468,42 @@ export default function TaxonomyManager() {
             
             <form onSubmit={handleSave} className="p-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Name <span className="text-red-500">*</span>
+                </label>
                 <input
                   type="text"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) => handleNameChange(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                   required
                   autoFocus
+                  placeholder={activeTab === 'categories' ? 'e.g., Technology' : 'e.g., javascript'}
                 />
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
-                <input
-                  type="text"
-                  value={formData.slug}
-                  onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm"
-                  placeholder="auto-generated"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Slug
+                  <span className="text-xs text-gray-500 ml-2">(optional - auto-generated from name)</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={formData.slug}
+                    onChange={(e) => handleSlugChange(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm bg-gray-50"
+                    placeholder="leave empty for auto-generation"
+                  />
+                  {formData.slug && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
+                      /{formData.slug}
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  Leave empty to auto-generate from name, or provide a custom slug.
+                </p>
               </div>
 
               {activeTab === 'categories' && (
