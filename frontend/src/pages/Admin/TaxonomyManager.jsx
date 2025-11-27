@@ -30,7 +30,7 @@ import ConfirmDialog from '../../components/UI/ConfirmDialog';
 /**
  * Sortable Category Item Component
  */
-function SortableCategoryItem({ category, level = 0, onEdit, onDelete, canManage }) {
+function SortableCategoryItem({ category, level = 0, onEdit, onAddSubcategory, onDelete, canManage }) {
   const {
     attributes,
     listeners,
@@ -85,7 +85,7 @@ function SortableCategoryItem({ category, level = 0, onEdit, onDelete, canManage
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  onEdit({ parent_id: category.id, isSubcategory: true });
+                  onAddSubcategory(category.id);
                 }}
                 className="p-1.5 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-md"
                 title="Add Subcategory"
@@ -130,6 +130,7 @@ export default function TaxonomyManager() {
   // Edit/Create State
   const [editingItem, setEditingItem] = useState(null); // { type: 'category'|'tag', data: ... }
   const [isCreating, setIsCreating] = useState(false);
+  const [isCreatingSubcategory, setIsCreatingSubcategory] = useState(false);
   const [formData, setFormData] = useState({ name: '', slug: '', description: '', parent_id: null });
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   
@@ -286,23 +287,51 @@ export default function TaxonomyManager() {
     }));
   };
 
-  const openModal = (item = null) => {
-    // Check if this is a "create subcategory" action
-    const isCreatingSubcategory = item?.isSubcategory;
-    
-    setEditingItem(isCreatingSubcategory ? null : item);
+  // Open modal for creating new item
+  const openCreateModal = () => {
+    setEditingItem(null);
+    setIsCreatingSubcategory(false);
     setFormData({
-      name: item?.name || '',
-      slug: item?.slug || '',
-      description: item?.description || '',
-      parent_id: isCreatingSubcategory ? item.parent_id : (item?.parent_id || null)
+      name: '',
+      slug: '',
+      description: '',
+      parent_id: null
     });
-    setIsSlugManuallyEdited(!!item && !isCreatingSubcategory); // If editing, slug is already set
+    setIsSlugManuallyEdited(false);
+    setIsCreating(true);
+  };
+
+  // Open modal for editing existing item
+  const openEditModal = (item) => {
+    setEditingItem(item);
+    setIsCreatingSubcategory(false);
+    setFormData({
+      name: item.name || '',
+      slug: item.slug || '',
+      description: item.description || '',
+      parent_id: item.parent_id || null
+    });
+    setIsSlugManuallyEdited(true);
+    setIsCreating(true);
+  };
+
+  // Open modal for creating subcategory
+  const openSubcategoryModal = (parentId) => {
+    setEditingItem(null);
+    setIsCreatingSubcategory(true);
+    setFormData({
+      name: '',
+      slug: '',
+      description: '',
+      parent_id: parentId
+    });
+    setIsSlugManuallyEdited(false);
     setIsCreating(true);
   };
 
   const closeModal = () => {
     setIsCreating(false);
+    setIsCreatingSubcategory(false);
     setEditingItem(null);
     setFormData({ name: '', slug: '', description: '', parent_id: null });
     setIsSlugManuallyEdited(false);
@@ -328,7 +357,8 @@ export default function TaxonomyManager() {
               <div key={cat.id}>
                 <SortableCategoryItem 
                   category={cat} 
-                  onEdit={() => openModal(cat)}
+                  onEdit={() => openEditModal(cat)}
+                  onAddSubcategory={openSubcategoryModal}
                   onDelete={() => handleDelete(cat, 'category')}
                   canManage={canManageCategories}
                 />
@@ -338,7 +368,8 @@ export default function TaxonomyManager() {
                     key={child.id} 
                     category={child} 
                     level={1}
-                    onEdit={() => openModal(child)}
+                    onEdit={() => openEditModal(child)}
+                    onAddSubcategory={openSubcategoryModal}
                     onDelete={() => handleDelete(child, 'category')}
                     canManage={canManageCategories}
                   />
@@ -371,7 +402,7 @@ export default function TaxonomyManager() {
           {canManageTags && (
             <div className="flex gap-1">
               <button 
-                onClick={() => openModal(tag)}
+                onClick={() => openEditModal(tag)}
                 className="p-1.5 text-gray-400 hover:text-blue-600 rounded-md hover:bg-blue-50"
               >
                 <Edit2 size={14} />
@@ -428,7 +459,7 @@ export default function TaxonomyManager() {
             {((activeTab === 'categories' && canManageCategories) || 
               (activeTab === 'tags' && canManageTags)) && (
               <button
-                onClick={() => openModal()}
+                onClick={openCreateModal}
                 className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
               >
                 <Plus size={18} />
@@ -484,7 +515,12 @@ export default function TaxonomyManager() {
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between p-4 border-b border-gray-100">
               <h3 className="text-lg font-semibold text-gray-900">
-                {editingItem ? 'Edit' : 'Create'} {activeTab === 'categories' ? 'Category' : 'Tag'}
+                {editingItem 
+                  ? 'Edit' 
+                  : isCreatingSubcategory 
+                    ? 'Create Subcategory' 
+                    : 'Create'
+                } {activeTab === 'categories' ? 'Category' : 'Tag'}
               </h3>
               <button onClick={closeModal} className="text-gray-400 hover:text-gray-600">
                 <X size={20} />
@@ -542,6 +578,7 @@ export default function TaxonomyManager() {
                       value={formData.parent_id || ''}
                       onChange={(e) => setFormData({ ...formData, parent_id: e.target.value || null })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                      disabled={isCreatingSubcategory}
                     >
                       <option value="">None (Top-level category)</option>
                       {categories
@@ -552,9 +589,17 @@ export default function TaxonomyManager() {
                           </option>
                         ))}
                     </select>
-                    <p className="text-xs text-gray-500 mt-1">
-                      Select a parent to create a subcategory. Max 2 levels deep.
-                    </p>
+                    {isCreatingSubcategory && (
+                      <p className="text-xs text-blue-600 mt-1 flex items-center gap-1">
+                        <FolderTree size={12} />
+                        Creating subcategory under: {categories.find(c => c.id === formData.parent_id)?.name}
+                      </p>
+                    )}
+                    {!isCreatingSubcategory && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        Select a parent to create a subcategory. Max 2 levels deep.
+                      </p>
+                    )}
                   </div>
                   
                   <div>
