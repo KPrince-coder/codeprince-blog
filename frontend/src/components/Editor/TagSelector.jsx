@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
-import { tagsApi } from '../../../api/categories-tags';
+import { tagsApi } from '../../api/categories-tags';
 
 /**
  * TagSelector Component
@@ -120,7 +120,7 @@ export default function TagSelector({ value = [], onChange, maxTags = 10, classN
 
   return (
     <div className={className}>
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      <label className="block text-sm font-medium text-gray-700 mb-2">
         Tags {value.length > 0 && `(${value.length}/${maxTags})`}
       </label>
 
@@ -129,14 +129,14 @@ export default function TagSelector({ value = [], onChange, maxTags = 10, classN
         {value.map(tag => (
           <span
             key={tag.id}
-            className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 dark:bg-blue-900
-                     text-blue-800 dark:text-blue-200 rounded-full text-sm"
+            className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100
+                     text-blue-800 rounded-full text-sm"
           >
             {tag.name}
             <button
               type="button"
               onClick={() => handleRemoveTag(tag.id)}
-              className="hover:text-blue-600 dark:hover:text-blue-300"
+              className="hover:text-blue-600"
             >
               <X size={14} />
             </button>
@@ -154,10 +154,10 @@ export default function TagSelector({ value = [], onChange, maxTags = 10, classN
           onKeyDown={handleKeyDown}
           onFocus={() => inputValue.length >= 2 && setShowDropdown(true)}
           placeholder="Type to search or add tags..."
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg
-                   bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg
+                   bg-white text-gray-900
                    focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                   placeholder-gray-400 dark:placeholder-gray-500"
+                   placeholder-gray-400"
           disabled={value.length >= maxTags}
         />
 
@@ -165,11 +165,11 @@ export default function TagSelector({ value = [], onChange, maxTags = 10, classN
         {showDropdown && (suggestions.length > 0 || inputValue.length >= 2) && (
           <div
             ref={dropdownRef}
-            className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300
-                     dark:border-gray-600 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+            className="absolute z-10 w-full mt-1 bg-white border border-gray-300
+                     rounded-lg shadow-lg max-h-60 overflow-y-auto"
           >
             {loading && (
-              <div className="px-4 py-2 text-gray-500 dark:text-gray-400">
+              <div className="px-4 py-2 text-gray-500">
                 Searching...
               </div>
             )}
@@ -178,8 +178,8 @@ export default function TagSelector({ value = [], onChange, maxTags = 10, classN
               <button
                 type="button"
                 onClick={handleCreateTag}
-                className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700
-                         text-blue-600 dark:text-blue-400 font-medium"
+                className="w-full px-4 py-2 text-left hover:bg-gray-100
+                         text-blue-600 font-medium"
               >
                 + Create "{inputValue}"
               </button>
@@ -190,8 +190,8 @@ export default function TagSelector({ value = [], onChange, maxTags = 10, classN
                 key={tag.id}
                 type="button"
                 onClick={() => handleAddTag(tag)}
-                className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700
-                         text-gray-900 dark:text-gray-100"
+                className="w-full px-4 py-2 text-left hover:bg-gray-100
+                         text-gray-900"
               >
                 {tag.name}
               </button>
@@ -200,7 +200,7 @@ export default function TagSelector({ value = [], onChange, maxTags = 10, classN
         )}
       </div>
 
-      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      <p className="mt-1 text-sm text-gray-500">
         Press Enter to add a tag. Use 3-5 relevant tags for better SEO.
       </p>
     </div>

@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import SeoScoreGauge from '../SeoScoreGauge';
 import MetaDescriptionInput from '../MetaDescriptionInput';
+import OGImagePreview from '../OGImagePreview';
+
 
 /**
  * SeoTab
@@ -136,7 +138,7 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
       <div className="lg:col-span-2 space-y-6">
         {/* Focus Keyword */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
             Focus Keyword
           </label>
           <input
@@ -144,12 +146,12 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
             value={formData.focusKeyword}
             onChange={(e) => setFormData({ ...formData, focusKeyword: e.target.value })}
             placeholder="e.g., React Hooks, SEO Best Practices"
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg
-                     bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg
+                     bg-white text-gray-900
                      focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                     placeholder-gray-400 dark:placeholder-gray-500"
+                     placeholder-gray-400"
           />
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-sm text-gray-500">
             Primary keyword you want to rank for
           </p>
         </div>
@@ -163,7 +165,7 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
 
         {/* Open Graph Title */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
             Open Graph Title (Optional)
           </label>
           <input
@@ -172,19 +174,19 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
             onChange={(e) => setFormData({ ...formData, ogTitle: e.target.value })}
             placeholder={formData.title || "Defaults to post title"}
             maxLength={70}
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg
-                     bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg
+                     bg-white text-gray-900
                      focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                     placeholder-gray-400 dark:placeholder-gray-500"
+                     placeholder-gray-400"
           />
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-sm text-gray-500">
             {formData.ogTitle?.length || 0} / 70 characters - Used for social media shares
           </p>
         </div>
 
         {/* Open Graph Description */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
             Open Graph Description (Optional)
           </label>
           <textarea
@@ -193,19 +195,19 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
             placeholder={formData.metaDescription || "Defaults to meta description"}
             rows={2}
             maxLength={200}
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg
-                     bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg
+                     bg-white text-gray-900
                      focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                     placeholder-gray-400 dark:placeholder-gray-500 resize-none"
+                     placeholder-gray-400 resize-none"
           />
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-sm text-gray-500">
             {formData.ogDescription?.length || 0} / 200 characters
           </p>
         </div>
 
         {/* Canonical URL */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
             Canonical URL (Optional)
           </label>
           <input
@@ -213,21 +215,30 @@ export default function SeoTab({ formData, setFormData, seoAnalysis, setSeoAnaly
             value={formData.canonicalUrl}
             onChange={(e) => setFormData({ ...formData, canonicalUrl: e.target.value })}
             placeholder="https://example.com/original-post"
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg
-                     bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg
+                     bg-white text-gray-900
                      focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                     placeholder-gray-400 dark:placeholder-gray-500"
+                     placeholder-gray-400"
           />
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-sm text-gray-500">
             Use if this content was published elsewhere first
           </p>
         </div>
+
+        {/* Open Graph Image Preview */}
+        <OGImagePreview
+          title={formData.ogTitle || formData.title}
+          description={formData.ogDescription || formData.metaDescription}
+          imageUrl={formData.featuredImage?.url}
+          author="Author Name" // TODO: Get from auth context
+        />
       </div>
 
       {/* Right Column - SEO Score */}
       <div className="lg:col-span-1">
         <div className="sticky top-24">
           <SeoScoreGauge
+
             score={seoAnalysis.seoScore}
             suggestions={seoAnalysis.suggestions}
           />
