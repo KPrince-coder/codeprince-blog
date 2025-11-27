@@ -10,7 +10,10 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 /**
  * Base fetch wrapper with error handling
  */
-async function apiFetch(endpoint, options = {}) {
+/**
+ * Base fetch wrapper with error handling
+ */
+export async function apiFetch(endpoint, options = {}) {
   const url = `${API_URL}${endpoint}`;
   
   try {
@@ -213,6 +216,28 @@ export const storageApi = {
 
     if (error) throw error;
     return true;
+  },
+
+  /**
+   * Generic upload to any bucket
+   */
+  upload: async (file, bucket, path = null) => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = path || `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+    
+    const { data, error } = await supabase.storage
+      .from(bucket)
+      .upload(fileName, file, {
+        cacheControl: '3600',
+        upsert: false
+      });
+
+    if (error) throw error;
+    
+    return {
+      path: data.path,
+      publicUrl: supabase.storage.from(bucket).getPublicUrl(data.path).data.publicUrl
+    };
   },
 
   /**

@@ -1,3 +1,6 @@
+import { apiFetch } from './client';
+import { supabase } from '../lib/supabase';
+
 /**
  * Categories API - Enhanced Editor Support
  * Endpoints for managing hierarchical blog post categories
