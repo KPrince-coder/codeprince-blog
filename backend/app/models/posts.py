@@ -120,13 +120,71 @@ class PostCreate(BaseModel):
         return v or info.data.get("title", "")[:70]
 
 
+class PostUpdate(BaseModel):
+    """Enhanced request model for updating a post"""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    # Core content
+    title: str | None = Field(
+        None, min_length=1, max_length=200, description="Post title"
+    )
+    slug: str | None = Field(None, max_length=255, description="URL slug")
+    content: str | None = Field(None, min_length=1, description="Post content")
+    excerpt: str | None = Field(None, max_length=500, description="Manual excerpt")
+
+    # SEO & Metadata
+    meta_description: str | None = Field(None, max_length=200)
+    focus_keyword: str | None = Field(None, max_length=100)
+
+    # Media
+    featured_image_url: str | None = Field(None)
+    featured_image_path: str | None = Field(None)
+    featured_image_alt: str | None = Field(None, max_length=200)
+
+    # Open Graph & Social
+    og_title: str | None = Field(None, max_length=70)
+    og_description: str | None = Field(None, max_length=200)
+    og_image_url: str | None = Field(None)
+    twitter_card_type: str | None = Field(None)
+
+    # Organization
+    category_id: str | None = Field(None)
+    tag_ids: list[str] | None = Field(None)
+    canonical_url: str | None = Field(None)
+
+    # Publishing
+    published: bool | None = Field(None)
+    scheduled_at: datetime | None = Field(None)
+    visibility: PostVisibility | None = Field(None)
+    password: str | None = Field(None, min_length=8)
+
+    # Engagement settings
+    enable_comments: bool | None = Field(None)
+    enable_toc: bool | None = Field(None)
+
+    @field_validator("password", mode="before")
+    @classmethod
+    def validate_password(cls, v, info):
+        """Validate password is required if visibility is PASSWORD"""
+        if info.data.get("visibility") == PostVisibility.PASSWORD and not v:
+            raise ValueError(
+                "Password is required when visibility is set to 'password'"
+            )
+        return v
+
+
 class CategoryCreate(BaseModel):
     """Request model for creating a category"""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=100, description="Category name")
-    slug: str = Field(min_length=1, max_length=100, description="URL-friendly slug")
+    slug: str | None = Field(
+        None,
+        max_length=100,
+        description="URL-friendly slug (auto-generated from name if not provided)",
+    )
     description: str | None = Field(None, description="Category description")
     parent_id: str | None = Field(
         None, description="Parent category UUID (for hierarchical categories)"
@@ -159,7 +217,11 @@ class TagCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=50, description="Tag name")
-    slug: str = Field(min_length=1, max_length=50, description="URL-friendly slug")
+    slug: str | None = Field(
+        None,
+        max_length=50,
+        description="URL-friendly slug (auto-generated from name if not provided)",
+    )
 
 
 class TagResponse(BaseModel):
