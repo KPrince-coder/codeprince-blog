@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Upload, X, Image as ImageIcon, AlertCircle } from 'lucide-react';
 import { storageApi } from '../../api/client';
+import Spinner from '../UI/Spinner';
 
 /**
  * ImageUploader Component
@@ -196,10 +197,7 @@ export default function ImageUploader({
             />
 
             {uploading ? (
-              <div className="flex flex-col items-center">
-                <div className="animate-spin h-12 w-12 border-4 border-blue-500 border-t-transparent rounded-full mb-4" />
-                <p className="text-gray-600">Uploading...</p>
-              </div>
+              <Spinner size="lg" text="Uploading..." color="border-blue-500" />
             ) : (
               <>
                 <ImageIcon className="mx-auto h-12 w-12 text-gray-400 mb-4" />
