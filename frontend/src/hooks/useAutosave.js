@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * Enhanced autosave hook for the blog editor
- * Saves all form data to localStorage with debouncing
+ * Saves to both database (if postId exists) and localStorage as backup
  */
-export function useAutosave(formData, delay = 3000) {
+export function useAutosave(formData, delay = 5000, postId = null, onSave = null) {
   const timeoutRef = useRef(null);
   const [lastSaved, setLastSaved] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const lastFormDataRef = useRef(null);
 
   useEffect(() => {
     // Clear existing timeout
@@ -20,17 +21,37 @@ export function useAutosave(formData, delay = 3000) {
       return;
     }
 
+    // Check if formData actually changed (avoid unnecessary saves)
+    if (JSON.stringify(formData) === JSON.stringify(lastFormDataRef.current)) {
+      return;
+    }
+
     setIsSaving(true);
 
     // Set new timeout for auto-save
-    timeoutRef.current = setTimeout(() => {
-      const draft = {
-        ...formData,
-        lastSaved: new Date().toISOString(),
-      };
-      localStorage.setItem('blog-draft', JSON.stringify(draft));
-      setLastSaved(new Date());
-      setIsSaving(false);
+    timeoutRef.current = setTimeout(async () => {
+      try {
+        const draft = {
+          ...formData,
+          lastSaved: new Date().toISOString(),
+        };
+
+        // Always save to localStorage as backup
+        localStorage.setItem('blog-draft', JSON.stringify(draft));
+
+        // If we have a save callback (database save), use it
+        if (onSave && typeof onSave === 'function') {
+          await onSave(formData, false); // false = save as draft, not publish
+        }
+
+        lastFormDataRef.current = formData;
+        setLastSaved(new Date());
+      } catch (error) {
+        console.error('Error during autosave:', error);
+        // Even if database save fails, localStorage backup succeeded
+      } finally {
+        setIsSaving(false);
+      }
     }, delay);
 
     // Cleanup on unmount
@@ -39,7 +60,7 @@ export function useAutosave(formData, delay = 3000) {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [formData, delay]);
+  }, [formData, delay, onSave]);
 
   return { lastSaved, isSaving };
 }

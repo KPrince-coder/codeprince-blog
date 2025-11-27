@@ -59,9 +59,18 @@ export const postsApi = {
 
   /**
    * Get a single post by ID
+   * Includes authentication to access unpublished posts
    */
   getById: async (id) => {
-    return apiFetch(`/api/posts/${id}`);
+    // Get session token if available (allows viewing own drafts)
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    const headers = {};
+    if (session?.access_token) {
+      headers['Authorization'] = `Bearer ${session.access_token}`;
+    }
+    
+    return apiFetch(`/api/posts/${id}`, { headers });
   },
 
   /**

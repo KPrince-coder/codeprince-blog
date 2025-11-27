@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Save, Send, Eye, FileText, Settings, Sparkles, PanelRightClose, PanelRightOpen, ArrowLeft, Clock, Check } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { postsApi } from '../../api/client';
 import { useAutosave, loadDraft, clearDraft } from '../../hooks/useAutosave';
+import { supabase } from '../../lib/supabase';
 
 // Tab Components
 import ContentTab from './tabs/ContentTab';
@@ -37,6 +38,24 @@ export default function EnhancedEditorLayout() {
   const [showPreview, setShowPreview] = useState(false);
   const [showDraftDialog, setShowDraftDialog] = useState(false);
   const [savedDraft, setSavedDraft] = useState(null);
+  
+  // Track the current post ID using ref to avoid stale closures
+  const currentPostIdRef = useRef(id);
+  const [currentPostId, setCurrentPostId] = useState(id);
+
+  // Update both ref and state when URL param changes
+  useEffect(() => {
+    if (id) {
+      currentPostIdRef.current = id;
+      setCurrentPostId(id);
+    }
+  }, [id]);
+
+  // Helper to update post ID in both ref and state
+  const updatePostId = (newId) => {
+    currentPostIdRef.current = newId;
+    setCurrentPostId(newId);
+  };
 
   const [formData, setFormData] = useState({
     // Core content
@@ -69,8 +88,68 @@ export default function EnhancedEditorLayout() {
     enableToc: false,
   });
 
-  // Autosave hook - saves formData to localStorage
-  const { lastSaved, isSaving } = useAutosave(formData);
+  // Silent save function for autosave (no navigate, no toast)
+  const handleAutoSave = async (data, shouldPublish) => {
+    try {
+      // Get authentication token
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        console.warn('No active session for autosave - skipping database save');
+        throw new Error('No authentication session');
+      }
+
+      // Prepare post data
+      const postData = {
+        title: data.title,
+        slug: data.slug,
+        content: data.content,
+        excerpt: data.excerpt,
+        meta_description: data.metaDescription,
+        focus_keyword: data.focusKeyword,
+        featured_image_url: data.featuredImage?.url || null,
+        featured_image_path: data.featuredImage?.storagePath || null,
+        featured_image_alt: data.featuredImage?.alt || null,
+        og_title: data.ogTitle || data.title,
+        og_description: data.ogDescription || data.metaDescription,
+        og_image_url: data.ogImageUrl || data.featuredImage?.url || null,
+        twitter_card_type: data.twitterCardType,
+        category_id: data.categoryId,
+        tag_ids: data.tags.map(tag => tag.id),
+        canonical_url: data.canonicalUrl,
+        published: shouldPublish,
+        scheduled_at: data.scheduledAt,
+        visibility: data.visibility,
+        password: data.visibility === 'password' ? data.password : null,
+        enable_comments: data.enableComments,
+        enable_toc: data.enableToc,
+      };
+
+      // Use ref to get the latest post ID (avoids stale closure)
+      const targetId = currentPostIdRef.current;
+
+      if (targetId) {
+        // Update existing post
+        await postsApi.update(targetId, postData, session.access_token);
+      } else {
+        // Create new post
+        const result = await postsApi.create(postData, session.access_token);
+        
+        // Update post ID immediately in ref and state
+        if (result.id) {
+          updatePostId(result.id);
+          // Silently update the URL
+          window.history.replaceState({}, '', `/admin/editor/${result.id}`);
+        }
+      }
+    } catch (error) {
+      console.error('Autosave failed:', error);
+      // Silently fail - user will still have localStorage backup
+      throw error; // Let useAutosave know it failed
+    }
+  };
+
+  // Autosave hook - saves formData to both database and localStorage
+  const { lastSaved, isSaving } = useAutosave(formData, 5000, currentPostId, handleAutoSave);
 
   // SEO analysis state
   const [seoAnalysis, setSeoAnalysis] = useState({
@@ -153,6 +232,13 @@ export default function EnhancedEditorLayout() {
     try {
       setSaving(true);
 
+      // Get authentication token
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error('Please log in to save your post');
+        return;
+      }
+
       // Prepare post data
       const postData = {
         title: formData.title,
@@ -178,24 +264,6 @@ export default function EnhancedEditorLayout() {
         enable_comments: formData.enableComments,
         enable_toc: formData.enableToc,
       };
-
-      let result;
-      if (id) {
-        result = await postsApi.update(id, postData);
-        toast.success(`Post ${publish ? 'published' : 'saved'} successfully!`);
-      } else {
-        result = await postsApi.create(postData);
-        toast.success(`Post ${publish ? 'published' : 'created'} successfully!`);
-        navigate(`/admin/editor/${result.id}`);
-      }
-      
-      // Clear draft from localStorage after successful save
-      if (publish) {
-        clearDraft();
-      }
-    } catch (error) {
-      console.error('Failed to save post:', error);
-      toast.error('Failed to save post. Please try again.');
     } finally {
       setSaving(false);
     }
