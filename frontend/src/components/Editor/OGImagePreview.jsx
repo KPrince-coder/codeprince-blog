@@ -28,6 +28,7 @@ export default function OGImagePreview({
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [showTemplateSelector, setShowTemplateSelector] = useState(false);
   const [selectedPlatform, setSelectedPlatform] = useState('facebook');
+  const [imageSource, setImageSource] = useState('auto'); // 'auto', 'featured', 'template'
 
   // Load templates on mount
   useEffect(() => {
@@ -36,17 +37,18 @@ export default function OGImagePreview({
 
   // Update preview when relevant props change
   useEffect(() => {
-    // If user manually toggled auto-generate on and there's a title, generate
-    if (useAutoGenerate && title && !ogImageUrl) {
+    if (useAutoGenerate && title) {
+      // Auto-generate is on and we have a title - regenerate
+      // This will update the preview with the current template/image source selection
       generateOGImage();
     } else if (ogImageUrl) {
-      // If there's a saved OG image URL, always use it
+      // If auto-generate is off but there's a saved OG image URL, show it
       setPreviewUrl(ogImageUrl);
     } else if (!useAutoGenerate) {
       // If auto-generate is off and no saved OG image, show featured image
       setPreviewUrl(imageUrl);
     }
-  }, [title, author, category, imageUrl, ogImageUrl, useAutoGenerate, selectedTemplate]);
+  }, [title, author, category, imageUrl, useAutoGenerate, selectedTemplate, imageSource]);
 
   const loadTemplates = async () => {
     setLoadingTemplates(true);
@@ -70,9 +72,19 @@ export default function OGImagePreview({
     setError(null);
 
     try {
+      // Determine which image to use based on user selection
+      let backgroundImage = undefined;
+      if (imageSource === 'featured' && imageUrl) {
+        backgroundImage = imageUrl;
+      } else if (imageSource === 'auto') {
+        // Auto mode: use featured if available, else template
+        backgroundImage = imageUrl || undefined;
+      }
+      // If imageSource === 'template', leave backgroundImage as undefined to use template
+
       const response = await ogImagesApi.generate({
         title: title.substring(0, 60),
-        featured_image_url: imageUrl || undefined,
+        featured_image_url: backgroundImage,
         author_name: author || undefined,
         category: category || undefined,
         template: selectedTemplate,
@@ -484,8 +496,90 @@ export default function OGImagePreview({
         </div>
       )}
 
-      {/* Template Selector */}
-      {useAutoGenerate && !imageUrl && (
+      {/* Image Source Selector - Only show when auto-generate is enabled */}
+      {useAutoGenerate && (
+        <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-sm font-semibold text-gray-900">
+              OG Image Background
+            </label>
+            <span className="text-xs text-gray-500">
+              {imageSource === 'auto' && 'Auto-select'}
+              {imageSource === 'featured' && imageUrl && 'Using featured image'}
+              {imageSource === 'template' && 'Using template'}
+            </span>
+          </div>
+          
+          {/* Segmented Control */}
+          <div className="grid grid-cols-3 gap-2 p-1 bg-white rounded-lg border border-gray-200">
+            <button
+              type="button"
+              onClick={() => setImageSource('auto')}
+              className={`px-3 py-2 text-sm font-medium rounded-md transition-all ${
+                imageSource === 'auto'
+                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
+                  : 'text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <div className="flex flex-col items-center gap-1">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span className="text-xs">Auto</span>
+              </div>
+            </button>
+            
+            <button
+              type="button"
+              onClick={() => setImageSource('featured')}
+              disabled={!imageUrl}
+              className={`px-3 py-2 text-sm font-medium rounded-md transition-all ${
+                imageSource === 'featured'
+                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
+                  : imageUrl 
+                    ? 'text-gray-700 hover:bg-gray-50' 
+                    : 'text-gray-400 cursor-not-allowed opacity-50'
+              }`}
+              title={!imageUrl ? 'No featured image available' : 'Use featured image'}
+            >
+              <div className="flex flex-col items-center gap-1">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span className="text-xs">Featured</span>
+              </div>
+            </button>
+            
+            <button
+              type="button"
+              onClick={() => setImageSource('template')}
+              className={`px-3 py-2 text-sm font-medium rounded-md transition-all ${
+                imageSource === 'template'
+                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
+                  : 'text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <div className="flex flex-col items-center gap-1">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
+                </svg>
+                <span className="text-xs">Template</span>
+              </div>
+            </button>
+          </div>
+
+          {/* Helper Text */}
+          <p className="mt-2 text-xs text-gray-600">
+            {imageSource === 'auto' && '💡 Automatically uses featured image if available, otherwise template'}
+            {imageSource === 'featured' && imageUrl && '🖼️ Your featured image will be used as the background'}
+            {imageSource === 'featured' && !imageUrl && '⚠️ Please upload a featured image first'}
+            {imageSource === 'template' && '🎨 A Cloudinary template will be used as the background'}
+          </p>
+        </div>
+      )}
+
+      {/* Template Selector - Show when template mode is selected */}
+      {useAutoGenerate && (imageSource === 'template' || imageSource === 'auto') && (
         <div className="mb-4">
           <button
             type="button"
