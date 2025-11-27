@@ -16,7 +16,15 @@ export default function DraftRestoreDialog({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div 
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      onClick={(e) => {
+        // Prevent closing when clicking backdrop
+        if (e.target === e.currentTarget) {
+          e.stopPropagation();
+        }
+      }}
+    >
       <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden">
         {/* Header */}
         <div className="p-6 border-b bg-gradient-to-r from-blue-50 to-cyan-50 border-blue-100">
@@ -75,14 +83,22 @@ export default function DraftRestoreDialog({
         {/* Actions  */}
         <div className="p-6 bg-gray-50 border-t border-gray-200 flex gap-3">
           <button
-            onClick={onDiscard}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDiscard();
+            }}
             className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg 
                      hover:bg-gray-100 transition-colors font-medium"
           >
             Discard Draft
           </button>
           <button
-            onClick={onRestore}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRestore();
+            }}
             className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 
                      transition-colors font-medium shadow-sm"
           >

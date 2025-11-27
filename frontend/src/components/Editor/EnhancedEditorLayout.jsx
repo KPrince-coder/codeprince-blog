@@ -27,7 +27,7 @@ import DraftRestoreDialog from './DraftRestoreDialog';
 export default function EnhancedEditorLayout() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { showToast } = useToast();
+  const toast = useToast();
   
   const [activeTab, setActiveTab] = useState('content');
   const [loading, setLoading] = useState(false);
@@ -140,7 +140,7 @@ export default function EnhancedEditorLayout() {
         });
       } catch (error) {
         console.error('Failed to load post:', error);
-        showToast('Failed to load post. Please try again.', 'error');
+        toast.error('Failed to load post. Please try again.');
       } finally {
         setLoading(false);
       }
@@ -182,10 +182,10 @@ export default function EnhancedEditorLayout() {
       let result;
       if (id) {
         result = await postsApi.update(id, postData);
-        showToast(`Post ${publish ? 'published' : 'saved'} successfully!`, 'success');
+        toast.success(`Post ${publish ? 'published' : 'saved'} successfully!`);
       } else {
         result = await postsApi.create(postData);
-        showToast(`Post ${publish ? 'published' : 'created'} successfully!`, 'success');
+        toast.success(`Post ${publish ? 'published' : 'created'} successfully!`);
         navigate(`/admin/editor/${result.id}`);
       }
       
@@ -195,7 +195,7 @@ export default function EnhancedEditorLayout() {
       }
     } catch (error) {
       console.error('Failed to save post:', error);
-      showToast('Failed to save post. Please try again.', 'error');
+      toast.error('Failed to save post. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -203,8 +203,8 @@ export default function EnhancedEditorLayout() {
 
   const handleRestoreDraft = () => {
     if (savedDraft) {
-      setFormData({
-        ...formData,
+      setFormData(prev => ({
+        ...prev,
         title: savedDraft.title || '',
         slug: savedDraft.slug || '',
         content: savedDraft.content || '',
@@ -216,16 +216,17 @@ export default function EnhancedEditorLayout() {
         ogDescription: savedDraft.ogDescription || '',
         categoryId: savedDraft.categoryId || null,
         tags: savedDraft.tags || [],
-      });
-      showToast('Draft restored successfully!', 'success');
+      }));
+      toast.success('Draft restored successfully!');
     }
+    
     setShowDraftDialog(false);
   };
 
   const handleDiscardDraft = () => {
     clearDraft();
     setShowDraftDialog(false);
-    showToast('Draft discarded', 'info');
+    toast.info('Draft discarded');
   };
 
   const handleDraftApply = (text) => {
