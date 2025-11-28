@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { ArrowLeft, Check, Clock, Eye, FileText, Save, Send, Settings, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Save, Send, Eye, FileText, Settings, Sparkles, PanelRightClose, PanelRightOpen, ArrowLeft, Clock, Check } from 'lucide-react';
-import { useToast } from '../../contexts/ToastContext';
 import { postsApi } from '../../api/client';
-import { useAutosave, loadDraft, clearDraft } from '../../hooks/useAutosave';
-import { supabase } from '../../lib/supabase';
+import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../hooks/useAuth';
+import { clearDraft, getDraftPostId, loadDraft, saveDraftPostId, useAutosave } from '../../hooks/useAutosave';
+import { supabase } from '../../lib/supabase';
 
 // Tab Components
 import ContentTab from './tabs/ContentTab';
@@ -14,13 +14,13 @@ import SettingsTab from './tabs/SettingsTab';
 
 // AI Components
 import AgentSelector from './AI/AgentSelector';
-import SeoPanel from './AI/SeoPanel';
-import ReviewPanel from './AI/ReviewPanel';
 import DraftPanel from './AI/DraftPanel';
+import ReviewPanel from './AI/ReviewPanel';
+import SeoPanel from './AI/SeoPanel';
 
 // UI Components
-import PreviewModal from './PreviewModal';
 import DraftRestoreDialog from './DraftRestoreDialog';
+import PreviewModal from './PreviewModal';
 import ReadingTimeBadge from './ReadingTimeBadge';
 
 /**
@@ -42,23 +42,37 @@ export default function EnhancedEditorLayout() {
   const [showDraftDialog, setShowDraftDialog] = useState(false);
   const [savedDraft, setSavedDraft] = useState(null);
   
-  // Track the current post ID using ref to avoid stale closures
-  const currentPostIdRef = useRef(id);
-  const [currentPostId, setCurrentPostId] = useState(id);
+  // Track the current post ID - initialize from URL param OR localStorage
+  // This ensures we maintain the ID even if the URL doesn't have it yet
+  const [currentPostId, setCurrentPostId] = useState(() => {
+    // Priority: URL param > localStorage > null
+    if (id) return id;
+    const savedId = getDraftPostId();
+    return savedId || null;
+  });
+  
+  // Use a ref to always access the latest post ID (avoids stale closures)
+  const currentPostIdRef = useRef(currentPostId);
 
-  // Update both ref and state when URL param changes
+  // Keep ref in sync with state
   useEffect(() => {
-    if (id) {
-      currentPostIdRef.current = id;
-      setCurrentPostId(id);
-    }
-  }, [id]);
+    currentPostIdRef.current = currentPostId;
+    // Also sync to localStorage
+    saveDraftPostId(currentPostId);
+  }, [currentPostId]);
 
-  // Helper to update post ID in both ref and state
-  const updatePostId = (newId) => {
-    currentPostIdRef.current = newId;
-    setCurrentPostId(newId);
-  };
+  // Update post ID when URL param changes (e.g., when editing existing post)
+  useEffect(() => {
+    if (id && id !== currentPostId) {
+      setCurrentPostId(id);
+    } else if (!id && !currentPostId) {
+      // If URL has no ID and we have no current post ID, we're creating a brand new post
+      // Clear any stale localStorage post ID from a previous session
+      saveDraftPostId(null);
+    }
+  }, [id, currentPostId]);
+
+
 
   const [formData, setFormData] = useState({
     // Core content
@@ -131,17 +145,23 @@ export default function EnhancedEditorLayout() {
       // Use ref to get the latest post ID (avoids stale closure)
       const targetId = currentPostIdRef.current;
 
+      console.log('[Autosave] Current post ID:', targetId); // Debug log
+
       if (targetId) {
         // Update existing post
+        console.log('[Autosave] Updating existing post:', targetId);
         await postsApi.update(targetId, postData, session.access_token);
       } else {
         // Create new post
+        console.log('[Autosave] Creating new post');
         const result = await postsApi.create(postData, session.access_token);
         
-        // Update post ID immediately in ref and state
+        // Update post ID in state (which will also update ref and localStorage)
         if (result.id) {
-          updatePostId(result.id);
-          // Silently update the URL
+          console.log('[Autosave] Post created with ID:', result.id);
+          setCurrentPostId(result.id);
+          
+          // Update URL without navigation to avoid component remount
           window.history.replaceState({}, '', `/admin/editor/${result.id}`);
         }
       }
@@ -269,6 +289,34 @@ export default function EnhancedEditorLayout() {
         enable_comments: formData.enableComments,
         enable_toc: formData.enableToc,
       };
+
+      // Use ref to get the latest post ID (avoids stale closure)
+      const targetId = currentPostIdRef.current;
+
+      let result;
+      if (targetId) {
+        // Update existing post
+        result = await postsApi.update(targetId, postData, session.access_token);
+        toast.success(publish ? 'Post published!' : 'Draft saved!');
+      } else {
+        // Create new post
+        result = await postsApi.create(postData, session.access_token);
+        
+        // Update post ID in state
+        if (result.id) {
+          setCurrentPostId(result.id);
+          // Update the URL to reflect the new post ID
+          navigate(`/admin/editor/${result.id}`, { replace: true });
+        }
+        toast.success(publish ? 'Post published!' : 'Draft created!');
+      }
+
+      // Clear local draft after successful save
+      clearDraft();
+
+    } catch (error) {
+      console.error('Save failed:', error);
+      toast.error('Failed to save post. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -298,6 +346,7 @@ export default function EnhancedEditorLayout() {
 
   const handleDiscardDraft = () => {
     clearDraft();
+    setCurrentPostId(null); // Clear post ID when discarding draft
     setShowDraftDialog(false);
     toast.info('Draft discarded');
   };
