@@ -145,20 +145,15 @@ export default function EnhancedEditorLayout() {
       // Use ref to get the latest post ID (avoids stale closure)
       const targetId = currentPostIdRef.current;
 
-      console.log('[Autosave] Current post ID:', targetId); // Debug log
-
       if (targetId) {
         // Update existing post
-        console.log('[Autosave] Updating existing post:', targetId);
         await postsApi.update(targetId, postData, session.access_token);
       } else {
         // Create new post
-        console.log('[Autosave] Creating new post');
         const result = await postsApi.create(postData, session.access_token);
         
         // Update post ID in state (which will also update ref and localStorage)
         if (result.id) {
-          console.log('[Autosave] Post created with ID:', result.id);
           setCurrentPostId(result.id);
           
           // Update URL without navigation to avoid component remount
